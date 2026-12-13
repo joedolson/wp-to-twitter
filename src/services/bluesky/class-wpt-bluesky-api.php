@@ -265,8 +265,7 @@ class Wpt_Bluesky_Api {
 			// Remove verification flag and encode data.
 			unset( $data['verification'] );
 			$data = wp_json_encode( $data );
-		} else {
-			if ( isset( $data['content-type'] ) ) {
+		} elseif ( isset( $data['content-type'] ) ) {
 				// Media uploads are passed with a content-type of the object uploaded.
 				$headers = array(
 					'Content-Type'  => $data['content-type'],
@@ -274,15 +273,14 @@ class Wpt_Bluesky_Api {
 				);
 				unset( $data['content-type'] );
 				$data = $data['data'];
-			} else {
-				$headers = array(
-					'Authorization'  => 'Bearer ' . $this->verify()['accessJwt'],
-					'Content-Type'   => 'application/json',
-					'Accept'         => 'application/json',
-					'Accept-Charset' => 'utf-8',
-				);
-				$data    = wp_json_encode( $data );
-			}
+		} else {
+			$headers = array(
+				'Authorization'  => 'Bearer ' . $this->verify()['accessJwt'],
+				'Content-Type'   => 'application/json',
+				'Accept'         => 'application/json',
+				'Accept-Charset' => 'utf-8',
+			);
+			$data    = wp_json_encode( $data );
 		}
 
 		$reply = wp_remote_post(

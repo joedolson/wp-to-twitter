@@ -383,9 +383,8 @@ function wpt_update_settings() {
 	if ( 'pro' === $current ) {
 		if ( function_exists( 'wpt_pro_functions' ) ) {
 			wpt_pro_functions();
-		} else {
-			if ( ! function_exists( 'wpt_pro_exists' ) ) {
-				?>
+		} elseif ( ! function_exists( 'wpt_pro_exists' ) ) {
+			?>
 				<div class="ui-sortable meta-box-sortables">
 					<div class="postbox">
 						<div class="inside purchase">
@@ -404,7 +403,7 @@ function wpt_update_settings() {
 					</div>
 				</div>
 				<?php
-			}
+
 		}
 	}
 	if ( 'basic' === $current ) {

@@ -174,14 +174,12 @@ function wpt_mastodon_connection( $auth = false, $verify = false ) {
 	if ( ! empty( $verify ) ) {
 		$token    = $verify['token'];
 		$instance = $verify['instance'];
-	} else {
-		if ( ! $auth ) {
+	} elseif ( ! $auth ) {
 			$token    = get_option( 'wpt_mastodon_token' );
 			$instance = get_option( 'wpt_mastodon_instance' );
-		} else {
-			$token    = get_user_meta( $auth, 'wpt_mastodon_token', true );
-			$instance = get_user_meta( $auth, 'wpt_mastodon_instance', true );
-		}
+	} else {
+		$token    = get_user_meta( $auth, 'wpt_mastodon_token', true );
+		$instance = get_user_meta( $auth, 'wpt_mastodon_instance', true );
 	}
 	$mastodon = false;
 	if ( $token && $instance ) {

@@ -60,14 +60,12 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 					} elseif ( 'post_title' === $campaign_type && 'link' !== $testmode ) {
 						$post     = get_post( $post_ID );
 						$campaign = sanitize_title( $post->post_title );
-					} else {
-						if ( 'link' !== $testmode ) {
+					} elseif ( 'link' !== $testmode ) {
 							$post        = get_post( $post_ID );
 							$post_author = $post->post_author;
 							$campaign    = urlencode( get_the_author_meta( 'user_login', $post_author ) );
-						} else {
-							$campaign = '';
-						}
+					} else {
+						$campaign = '';
 					}
 				} else {
 					$campaign = get_option( 'twitter-analytics-campaign' );
@@ -274,14 +272,12 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 					if ( $testmode ) {
 						// Hum does not support shortening links without IDs.
 						$shrink = $url;
-					} else {
-						if ( class_exists( 'Hum' ) && method_exists( 'Hum', 'get_shortlink' ) ) {
+					} elseif ( class_exists( 'Hum' ) && method_exists( 'Hum', 'get_shortlink' ) ) {
 							$hum    = new Hum();
 							$shrink = $hum->get_shortlink( $url, $post_ID, 'post', true );
 
-						} else {
-							$shrink = $url;
-						}
+					} else {
+						$shrink = $url;
 					}
 					break;
 				default:

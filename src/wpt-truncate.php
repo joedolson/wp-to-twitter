@@ -262,10 +262,8 @@ function wpt_truncate_status( $update, $post, $post_ID, $repost = false, $ref = 
 							$post_update = str_ireplace( $old_value, $new_value, $post_update );
 							// put URL back before checking length.
 							$post_update = str_ireplace( array( '#url#', '#longurl#' ), array( $values['url'], $values['longurl'] ), $post_update );
-						} else {
-							if ( mb_strlen( wpt_normalize( $post_update ), $encoding ) > ( $length + 1 + $diff ) ) {
+						} elseif ( mb_strlen( wpt_normalize( $post_update ), $encoding ) > ( $length + 1 + $diff ) ) {
 								$post_update = mb_substr( $post_update, 0, ( $length + $diff ), $encoding );
-							}
 						}
 					}
 				}

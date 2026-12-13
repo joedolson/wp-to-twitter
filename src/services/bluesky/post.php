@@ -229,14 +229,12 @@ function wpt_bluesky_connection( $auth = false, $verify = false ) {
 	if ( ! empty( $verify ) ) {
 		$password = $verify['password'];
 		$user     = $verify['identifier'];
-	} else {
-		if ( ! $auth ) {
+	} elseif ( ! $auth ) {
 			$password = get_option( 'wpt_bluesky_token' );
 			$user     = get_option( 'wpt_bluesky_username' );
-		} else {
-			$password = get_user_meta( $auth, 'wpt_bluesky_token', true );
-			$user     = get_user_meta( $auth, 'wpt_bluesky_username', true );
-		}
+	} else {
+		$password = get_user_meta( $auth, 'wpt_bluesky_token', true );
+		$user     = get_user_meta( $auth, 'wpt_bluesky_username', true );
 	}
 	$bluesky = false;
 	if ( $password && $user ) {

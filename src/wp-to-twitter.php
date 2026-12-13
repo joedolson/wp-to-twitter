@@ -253,10 +253,8 @@ function wpt_save_error( $post_ID, $auth, $twit, $error, $http_code, $ts ) {
 				'timestamp' => $ts,
 			)
 		);
-	} else {
-		if ( '1' === get_option( 'wpt_rate_limiting' ) ) {
+	} elseif ( '1' === get_option( 'wpt_rate_limiting' ) ) {
 			wpt_log_success( $auth, $ts, $post_ID );
-		}
 	}
 }
 

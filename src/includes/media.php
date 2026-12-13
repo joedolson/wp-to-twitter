@@ -134,10 +134,8 @@ function wpt_post_with_media( $post_ID ) {
 	if ( ! get_option( 'wpt_media' ) ) {
 		// Don't return immediately, this needs to be overrideable for posts.
 		$return = false;
-	} else {
-		if ( has_post_thumbnail( $post_ID ) || wpt_post_attachment( $post_ID ) ) {
+	} elseif ( has_post_thumbnail( $post_ID ) || wpt_post_attachment( $post_ID ) ) {
 			$return = true;
-		}
 	}
 	/**
 	 * Filter whether this post should upload media.

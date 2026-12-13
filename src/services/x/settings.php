@@ -155,10 +155,8 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 						if ( stripos( $bt, '***' ) === false ) {
 							update_option( 'bearer_token', $bt );
 						}
-					} else {
-						if ( stripos( $bt, '***' ) === false ) {
+					} elseif ( stripos( $bt, '***' ) === false ) {
 							update_user_meta( $auth, 'bearer_token', $bt );
-						}
 					}
 				}
 				$ack_input = isset( $post['wtt_app_consumer_key'] ) ? sanitize_text_field( trim( $post['wtt_app_consumer_key'] ) ) : '';
