@@ -109,7 +109,6 @@ function wpt_update_mastodon_settings( $auth = false, $post = false ) {
 				}
 
 				return $message;
-				break;
 			case 'wtt_mastodon_update':
 				if ( ! wp_verify_nonce( $post['_wpnonce'], 'wp-to-twitter-nonce' ) && ! $auth ) {
 					wp_die( 'Oops, please try again.' );
@@ -142,7 +141,6 @@ function wpt_update_mastodon_settings( $auth = false, $post = false ) {
 				$message = 'cleared';
 
 				return $message;
-				break;
 		}
 	}
 

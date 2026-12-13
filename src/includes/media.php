@@ -78,7 +78,7 @@ function wpt_image_binary( $attachment, $post_ID, $service = 'twitter' ) {
 		if ( ! $binary ) {
 			return false;
 		}
-
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 		return base64_encode( $binary );
 	}
 }

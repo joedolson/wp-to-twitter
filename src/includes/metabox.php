@@ -197,7 +197,7 @@ function wpt_add_twitter_inner_box( $post ) {
  */
 function wpt_show_history( $post_id ) {
 	$previous_tweets = get_post_meta( $post_id, '_jd_wp_twitter', true );
-	$failed_tweets   = get_post_meta( $post_id, '_wpt_failed' );
+	$failed_tweets   = get_post_meta( $post_id, '_wpt_failed', false );
 
 	// If only X is enabled, that will be used. Otherwise prefer one of the others.
 	$connections = wpt_check_connections( false, true );
@@ -237,7 +237,7 @@ function wpt_show_history( $post_id ) {
 						if ( wtt_oauth_test() ) {
 							?>
 							<li>
-								<a href='https://x.com/intent/tweet?text=<?php echo esc_attr( urlencode( $previous_tweet ) ); ?>'>
+								<a href='https://x.com/intent/tweet?text=<?php echo esc_attr( rawurlencode( $previous_tweet ) ); ?>'>
 									<img src='<?php echo esc_url( wpt_get_svg( 'x' ) ); ?>' alt='<?php esc_html_e( 'Post to X', 'wp-to-twitter' ); ?>' />
 								</a>
 							</li>
@@ -247,7 +247,7 @@ function wpt_show_history( $post_id ) {
 							$mastodon = get_option( 'wpt_mastodon_instance' );
 							?>
 							<li>
-								<a href='<?php esc_url( $mastodon ) . '/statuses/new?text=' . esc_attr( urlencode( $previous_tweet ) ); ?>'>
+								<a href='<?php echo esc_url( $mastodon ) . '/statuses/new?text=' . esc_attr( rawurlencode( $previous_tweet ) ); ?>'>
 									<img src='<?php echo esc_url( wpt_get_svg( 'mastodon' ) ); ?>' alt='<?php esc_html_e( 'Post to Mastodon', 'wp-to-twitter' ); ?>' />
 								</a>
 							</li>
@@ -256,7 +256,7 @@ function wpt_show_history( $post_id ) {
 						if ( wpt_bluesky_connection() ) {
 							?>
 							<li>
-								<a href='https://bsky.app/intent/compose?text='<?php echo esc_attr( urlencode( $previous_tweet ) ); ?>'>
+								<a href='https://bsky.app/intent/compose?text=<?php echo esc_attr( rawurlencode( $previous_tweet ) ); ?>'>
 									<img src='<?php echo esc_url( wpt_get_svg( 'bluesky' ) ); ?>' alt='<?php esc_html_e( 'Post to Bluesky', 'wp-to-twitter' ); ?>' />
 								</a>
 							</li>
@@ -308,7 +308,7 @@ function wpt_show_history( $post_id ) {
 						if ( wtt_oauth_test() ) {
 							?>
 							<li>
-								<a href='https://x.com/intent/tweet?text=<?php echo esc_attr( urlencode( $ft ) ); ?>'>
+								<a href='https://x.com/intent/tweet?text=<?php echo esc_attr( rawurlencode( $ft ) ); ?>'>
 									<img src='<?php echo esc_url( wpt_get_svg( 'x' ) ); ?>' alt='<?php esc_html_e( 'Post to X', 'wp-to-twitter' ); ?>' />
 								</a>
 							</li>
@@ -318,7 +318,7 @@ function wpt_show_history( $post_id ) {
 							$mastodon = get_option( 'wpt_mastodon_instance' );
 							?>
 							<li>
-								<a href='<?php esc_url( $mastodon ) . '/statuses/new?text=' . esc_attr( urlencode( $ft ) ); ?>'>
+								<a href='<?php echo esc_url( $mastodon ) . '/statuses/new?text=' . esc_attr( rawurlencode( $ft ) ); ?>'>
 									<img src='<?php echo esc_url( wpt_get_svg( 'mastodon' ) ); ?>' alt='<?php esc_html_e( 'Post to Mastodon', 'wp-to-twitter' ); ?>' />
 								</a>
 							</li>
@@ -327,7 +327,7 @@ function wpt_show_history( $post_id ) {
 						if ( wpt_bluesky_connection() ) {
 							?>
 							<li>
-								<a href='https://bsky.app/intent/compose?text='<?php echo esc_attr( urlencode( $ft ) ); ?>'>
+								<a href='https://bsky.app/intent/compose?text=<?php echo esc_attr( rawurlencode( $ft ) ); ?>'>
 									<img src='<?php echo esc_url( wpt_get_svg( 'bluesky' ) ); ?>' alt='<?php esc_html_e( 'Post to Bluesky', 'wp-to-twitter' ); ?>' />
 								</a>
 							</li>
@@ -401,8 +401,10 @@ function wpt_show_metabox_message( $post, $options ) {
 	$type      = $post->post_type;
 	$status    = $post->post_status;
 	$post_this = wpt_get_post_update_status( $post, $options );
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( isset( $_REQUEST['message'] ) && '10' !== $_REQUEST['message'] ) {
 		// don't display when draft is updated or if no message.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! ( ( '1' === $_REQUEST['message'] ) && ( 'publish' === $status && '1' !== $options[ $type ]['post-edited-update'] ) ) && 'no' !== $post_this ) {
 			$log = wpt_get_log( 'wpt_status_message', $post->ID );
 			if ( is_array( $log ) ) {

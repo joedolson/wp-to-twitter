@@ -144,10 +144,10 @@ function wpt_term_rate_limits() {
 		$taxonomies = array();
 	}
 	foreach ( $taxonomies as $value ) {
-		add_action( $value . '_add_form_fields', 'wpt_add_term_rate_limit', 10, 1 );
-		add_action( $value . '_edit_form_fields', 'wpt_edit_term_rate_limit', 10, 2 );
-		add_action( 'edit_' . $value, 'wpt_save_term_rate_limit', 10, 2 );
-		add_action( 'created_' . $value, 'wpt_save_term_rate_limit', 10, 2 );
+		add_action( $value . '_add_form_fields', 'wpt_add_term_rate_limit', 10, 0 );
+		add_action( $value . '_edit_form_fields', 'wpt_edit_term_rate_limit', 10, 1 );
+		add_action( 'edit_' . $value, 'wpt_save_term_rate_limit', 10, 1 );
+		add_action( 'created_' . $value, 'wpt_save_term_rate_limit', 10, 1 );
 	}
 }
 
@@ -155,9 +155,8 @@ function wpt_term_rate_limits() {
  * Save rate limit for a term.
  *
  * @param int $term_id Term ID.
- * @param int $tax_id Taxonomy ID.
  */
-function wpt_save_term_rate_limit( $term_id, $tax_id ) {
+function wpt_save_term_rate_limit( $term_id ) {
 	$limits     = get_option( 'wpt_rate_limit' );
 	$option_set = isset( $_POST['wpt_rate_limit'] ) ? sanitize_text_field( wp_unslash( $_POST['wpt_rate_limit'] ) ) : wpt_default_rate_limit( $term_id );
 	if ( isset( $_POST['taxonomy'] ) ) {
@@ -172,9 +171,8 @@ function wpt_save_term_rate_limit( $term_id, $tax_id ) {
  * Edit term rate limits.
  *
  * @param object $term Term object.
- * @param object $taxonomy Taxonomy object.
  */
-function wpt_edit_term_rate_limit( $term, $taxonomy ) {
+function wpt_edit_term_rate_limit( $term ) {
 	$t_id       = $term->term_id;
 	$limits     = get_option( 'wpt_rate_limit' );
 	$option_set = isset( $limits[ $t_id ] ) ? $limits[ $t_id ] : wpt_default_rate_limit( $t_id );
@@ -192,10 +190,8 @@ function wpt_edit_term_rate_limit( $term, $taxonomy ) {
 
 /**
  * Add a rate limit for a given term.
- *
- * @param object $term Term Object.
  */
-function wpt_add_term_rate_limit( $term ) {
+function wpt_add_term_rate_limit() {
 	$default = wpt_default_rate_limit();
 	?>
 	<div class="form-field">

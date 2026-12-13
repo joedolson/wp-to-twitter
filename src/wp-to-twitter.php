@@ -1541,7 +1541,7 @@ function wpt_post_update_instant( $post_ID, $post, $updated, $post_before ) {
  */
 function wpt_post_update_xmlrpc( $post_ID ) {
 	set_transient( '_wpt_post_update_xmlrpc', $post_ID, 10 );
-	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE || wp_is_post_revision( $post_ID ) || ! wpt_in_post_type( $post_ID ) ) {
+	if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_ID ) || ! wpt_in_post_type( $post_ID ) ) {
 		return $post_ID;
 	}
 	wpt_mail( 'Status update sent on XMLRPC published post', $post_ID );

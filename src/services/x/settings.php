@@ -293,7 +293,6 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 				}
 
 				return $message;
-				break;
 			case 'wtt_x_update':
 				if ( ! wp_verify_nonce( $post['_wpnonce'], 'wp-to-twitter-nonce' ) && ! $auth ) {
 					wp_die( 'Oops, please try again.' );
@@ -332,7 +331,6 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 				$message = 'cleared';
 
 				return $message;
-				break;
 		}
 	}
 

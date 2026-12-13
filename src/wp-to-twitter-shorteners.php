@@ -63,7 +63,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 					} elseif ( 'link' !== $testmode ) {
 							$post        = get_post( $post_ID );
 							$post_author = $post->post_author;
-							$campaign    = urlencode( get_the_author_meta( 'user_login', $post_author ) );
+							$campaign    = rawurlencode( get_the_author_meta( 'user_login', $post_author ) );
 					} else {
 						$campaign = '';
 					}
@@ -79,7 +79,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 				 *
 				 * @return string
 				 */
-				$medium = urlencode( trim( apply_filters( 'wpt_utm_medium', 'twitter' ) ) );
+				$medium = rawurlencode( trim( apply_filters( 'wpt_utm_medium', 'twitter' ) ) );
 				/**
 				 * Filter the default utm_source argument in link analytics.
 				 *
@@ -89,7 +89,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 				 *
 				 * @return string
 				 */
-				$source   = urlencode( trim( apply_filters( 'wpt_utm_source', 'twitter' ) ) );
+				$source   = rawurlencode( trim( apply_filters( 'wpt_utm_source', 'twitter' ) ) );
 				$tracking = apply_filters(
 					'wpt_analytics_arguments',
 					array(
@@ -102,10 +102,10 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 				$url      = add_query_arg( $tracking, $url );
 			}
 			$url     = urldecode( trim( $url ) ); // prevent double-encoding.
-			$encoded = urlencode( $url );
+			$encoded = rawurlencode( $url );
 		} else {
 			$url     = urldecode( trim( $url ) ); // prevent double-encoding.
-			$encoded = urlencode( $url );
+			$encoded = rawurlencode( $url );
 		}
 
 		// custom word setting.
@@ -194,7 +194,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 								'url'       => $encoded,
 								'action'    => 'shorturl',
 								'format'    => 'json',
-								'title'     => urlencode( $post_title ),
+								'title'     => rawurlencode( $post_title ),
 							);
 						} else {
 							$args = array(
@@ -203,7 +203,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 								'url'      => $encoded,
 								'action'   => 'shorturl',
 								'format'   => 'json',
-								'title'    => urlencode( $post_title ),
+								'title'    => rawurlencode( $post_title ),
 							);
 						}
 						if ( $keyword_format ) {
@@ -230,7 +230,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 					$shrink = $url;
 					break;
 				case 10:
-					// jotURL, added: 2013-04-10.
+					// jotURL added April 10th, 2013.
 					$joturlapi   = trim( get_option( 'joturlapi' ) );
 					$joturllogin = trim( get_option( 'joturllogin' ) );
 					if ( ! empty( $joturlapi ) && ! empty( $joturllogin ) ) {
@@ -243,7 +243,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 								$ct = '&';
 							}
 							$url    .= $ct . $joturl_longurl_params;
-							$encoded = urlencode( urldecode( trim( $url ) ) ); // prevent double-encoding.
+							$encoded = rawurlencode( urldecode( trim( $url ) ) ); // prevent double-encoding.
 						}
 						$domain  = ( $domain ) ? '&domain=' . $domain : '';
 						$decoded = wpt_fetch_url( 'https://api.joturl.com/a/v1/shorten?url=' . $encoded . '&login=' . $joturllogin . '&key=' . $joturlapi . '&format=plain' . $domain );
@@ -345,7 +345,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 	 */
 	function wpt_expand_yourl( $short_url, $remote ) {
 		if ( 6 === (int) $remote ) {
-			$short_url = urlencode( $short_url );
+			$short_url = rawurlencode( $short_url );
 			$yourl_api = get_option( 'yourlsurl' );
 			$user      = get_option( 'yourlslogin' );
 			$pass      = stripslashes( get_option( 'yourlsapi' ) );
@@ -360,7 +360,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 					} else {
 						$short_url = str_replace( 'https://', 'http://', $short_url );
 					}
-					$short_url = urlencode( $short_url );
+					$short_url = rawurlencode( $short_url );
 					$decoded   = wpt_remote_json( $yourl_api . "?action=expand&shorturl=$short_url&format=json&signature=$token" );
 				}
 			} else {
@@ -750,7 +750,7 @@ if ( ! function_exists( 'wpt_shorten_url' ) ) {
 	function wpt_select_shortener( $post ) {
 		$message = '';
 		// don't return a message if unchanged.
-		$stored = ( isset( $_POST['wpt_use_stored_urls'] ) ) ? 'false' : 'true';
+		$stored = ( isset( $post['wpt_use_stored_urls'] ) ) ? 'false' : 'true';
 		update_option( 'wpt_use_stored_urls', $stored );
 		if ( get_option( 'jd_shortener' ) === $post['jd_shortener'] ) {
 			return;

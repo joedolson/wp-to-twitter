@@ -21,278 +21,277 @@ function wpt_updated_settings() {
 		return;
 	}
 
-	$nonce = ( isset( $_REQUEST['_wpnonce'] ) ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : false;
-	if ( ! wp_verify_nonce( $nonce, 'wp-to-twitter-nonce' ) ) {
-		wp_die( 'XPoster: Security check failed' );
-	}
-	$oauth_message    = '';
-	$mastodon_message = '';
-	$bluesky_message  = '';
-	// Connect to Twitter.
-	if ( isset( $_POST['oauth_settings'] ) ) {
-		$post          = map_deep( $_POST, 'sanitize_text_field' );
-		$oauth_message = wpt_update_oauth_settings( false, $post );
-	}
-	// Connect to Mastodon.
-	if ( isset( $_POST['mastodon_settings'] ) ) {
-		$post             = map_deep( $_POST, 'sanitize_text_field' );
-		$mastodon_message = wpt_update_mastodon_settings( false, $post );
-	}
-	// Connect to Bluesky.
-	if ( isset( $_POST['bluesky_settings'] ) ) {
-		$post            = map_deep( $_POST, 'sanitize_text_field' );
-		$bluesky_message = wpt_update_bluesky_settings( false, $post );
-	}
-	$message = '';
+	if ( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $_REQUEST['_wpnonce'], 'wp-to-twitter-nonce' ) ) {
 
-	// notifications from oauth connection.
-	if ( isset( $_POST['oauth_settings'] ) ) {
-		if ( 'success' === $oauth_message ) {
-			$admin_url = admin_url( 'admin.php?page=wp-tweets-pro?tab=basic' );
-
-			print( '
-				<div id="message" class="updated fade">
-					<p>' . esc_html__( 'XPoster is now connected with X.com.', 'wp-to-twitter' ) . " <a href='" . esc_url( $admin_url ) . "'>" . esc_html__( 'Configure your status update templates', 'wp-to-twitter' ) . '</a></p>
-				</div>
-			' );
-		} elseif ( 'failed' === $oauth_message ) {
-			print( '
-				<div id="message" class="error fade">
-					<p>' . esc_html__( 'XPoster failed to connect with X.com.', 'wp-to-twitter' ) . ' <strong>' . esc_html__( 'Error:', 'wp-to-twitter' ) . '</strong> ' . esc_html( get_option( 'wpt_error' ) ) . '</p>
-				</div>
-			' );
-		} elseif ( 'cleared' === $oauth_message ) {
-			print( '
-				<div id="message" class="updated fade">
-					<p>' . esc_html__( 'OAuth Authentication Data Cleared.', 'wp-to-twitter' ) . '</p>
-				</div>
-			' );
-		} elseif ( 'nosync' === $oauth_message ) {
-			print( '
-				<div id="message" class="error fade">
-					<p>' . esc_html__( 'OAuth Authentication Failed. Your server time is not in sync with the X.com servers. Talk to your hosting service to see what can be done.', 'wp-to-twitter' ) . '</p>
-				</div>
-			' );
-		} elseif ( 'noconnection' === $oauth_message ) {
-			print( '
-				<div id="message" class="error fade">
-					<p>' . esc_html__( 'OAuth Authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ) . '</p>
-				</div>
-			' );
+		$oauth_message    = '';
+		$mastodon_message = '';
+		$bluesky_message  = '';
+		// Connect to Twitter.
+		if ( isset( $_POST['oauth_settings'] ) ) {
+			$post          = map_deep( $_POST, 'sanitize_text_field' );
+			$oauth_message = wpt_update_oauth_settings( false, $post );
 		}
-	}
-
-	// notifications from Mastodon connection.
-	if ( isset( $_POST['mastodon_settings'] ) ) {
-		if ( 'success' === $mastodon_message ) {
-			$admin_url = admin_url( 'admin.php?page=wp-tweets-pro?tab=basic' );
-
-			print( '
-				<div id="message" class="updated fade">
-					<p>' . esc_html__( 'XPoster is now connected to your Mastodon instance.', 'wp-to-twitter' ) . " <a href='" . esc_url( $admin_url ) . "'>" . esc_html__( 'Configure your status update templates', 'wp-to-twitter' ) . '</a></p>
-				</div>
-			' );
-		} elseif ( 'failed' === $mastodon_message ) {
-			print( '
-				<div id="message" class="error fade">
-					<p>' . esc_html__( 'XPoster failed to connect with your Mastodon instance.', 'wp-to-twitter' ) . ' <strong>' . esc_html__( 'Error:', 'wp-to-twitter' ) . '</strong> ' . esc_html( get_option( 'wpt_error' ) ) . '</p>
-				</div>
-			' );
-		} elseif ( 'cleared' === $mastodon_message ) {
-			print( '
-				<div id="message" class="updated fade">
-					<p>' . esc_html__( 'Mastodon authentication data cleared.', 'wp-to-twitter' ) . '</p>
-				</div>
-			' );
-		} elseif ( 'noconnection' === $mastodon_message ) {
-			print( '
-				<div id="message" class="error fade">
-					<p>' . esc_html__( 'Mastodon authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ) . '</p>
-				</div>
-			' );
+		// Connect to Mastodon.
+		if ( isset( $_POST['mastodon_settings'] ) ) {
+			$post             = map_deep( $_POST, 'sanitize_text_field' );
+			$mastodon_message = wpt_update_mastodon_settings( false, $post );
 		}
-	}
-
-	// notifications from Bluesky connection.
-	if ( isset( $_POST['bluesky_settings'] ) ) {
-		if ( 'success' === $bluesky_message ) {
-			$admin_url = admin_url( 'admin.php?page=wp-tweets-pro?tab=basic' );
-			wp_admin_notice(
-				__( 'XPoster is now connected to your Bluesky account.', 'wp-to-twitter' ) . " <a href='$admin_url'>" . __( 'Configure your status update templates', 'wp-to-twitter' ) . '</a>',
-				array(
-					'type' => 'notice',
-				)
-			);
-		} elseif ( 'failed' === $bluesky_message ) {
-			wp_admin_notice(
-				__( 'XPoster failed to connect with your Bluesky account.', 'wp-to-twitter' ) . ' <strong>' . __( 'Error:', 'wp-to-twitter' ) . '</strong> ' . get_option( 'wpt_error' ),
-				array(
-					'type' => 'error',
-				)
-			);
-		} elseif ( 'cleared' === $bluesky_message ) {
-			wp_admin_notice(
-				__( 'Bluesky authentication data cleared.', 'wp-to-twitter' ),
-				array(
-					'type' => 'notice',
-				)
-			);
-		} elseif ( 'noconnection' === $bluesky_message ) {
-			wp_admin_notice(
-				__( 'Bluesky authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ),
-				array(
-					'type' => 'error',
-				)
-			);
+		// Connect to Bluesky.
+		if ( isset( $_POST['bluesky_settings'] ) ) {
+			$post            = map_deep( $_POST, 'sanitize_text_field' );
+			$bluesky_message = wpt_update_bluesky_settings( false, $post );
 		}
-	}
+		$message = '';
 
-	if ( isset( $_POST['submit-type'] ) && 'advanced' === $_POST['submit-type'] ) {
-		$default      = ( isset( $_POST['jd_tweet_default'] ) ) ? sanitize_textarea_field( wp_unslash( $_POST['jd_tweet_default'] ) ) : 0;
-		$default_edit = ( isset( $_POST['jd_tweet_default_edit'] ) ) ? sanitize_textarea_field( wp_unslash( $_POST['jd_tweet_default_edit'] ) ) : 0;
-		update_option( 'jd_tweet_default', $default );
-		update_option( 'jd_tweet_default_edit', $default_edit );
+		// notifications from oauth connection.
+		if ( isset( $_POST['oauth_settings'] ) ) {
+			if ( 'success' === $oauth_message ) {
+				$admin_url = admin_url( 'admin.php?page=wp-tweets-pro?tab=basic' );
 
-		if ( isset( $_POST['wpt_rate_limiting'] ) && '1' !== get_option( 'wpt_rate_limiting' ) ) {
-			$extend = __( 'Rate Limiting is enabled. Default rate limits are set at 10 posts per category/term per hour. <a href="#special_cases">Edit global default</a> or edit individual terms to customize limits for each category or taxonomy term.', 'wp-to-twitter' );
-			wp_schedule_event( time() + 3600, 'hourly', 'wptratelimits' );
-		} else {
-			$extend = '';
-			wp_clear_scheduled_hook( 'wptratelimits' );
+				print( '
+					<div id="message" class="updated fade">
+						<p>' . esc_html__( 'XPoster is now connected with X.com.', 'wp-to-twitter' ) . " <a href='" . esc_url( $admin_url ) . "'>" . esc_html__( 'Configure your status update templates', 'wp-to-twitter' ) . '</a></p>
+					</div>
+				' );
+			} elseif ( 'failed' === $oauth_message ) {
+				print( '
+					<div id="message" class="error fade">
+						<p>' . esc_html__( 'XPoster failed to connect with X.com.', 'wp-to-twitter' ) . ' <strong>' . esc_html__( 'Error:', 'wp-to-twitter' ) . '</strong> ' . esc_html( get_option( 'wpt_error' ) ) . '</p>
+					</div>
+				' );
+			} elseif ( 'cleared' === $oauth_message ) {
+				print( '
+					<div id="message" class="updated fade">
+						<p>' . esc_html__( 'OAuth Authentication Data Cleared.', 'wp-to-twitter' ) . '</p>
+					</div>
+				' );
+			} elseif ( 'nosync' === $oauth_message ) {
+				print( '
+					<div id="message" class="error fade">
+						<p>' . esc_html__( 'OAuth Authentication Failed. Your server time is not in sync with the X.com servers. Talk to your hosting service to see what can be done.', 'wp-to-twitter' ) . '</p>
+					</div>
+				' );
+			} elseif ( 'noconnection' === $oauth_message ) {
+				print( '
+					<div id="message" class="error fade">
+						<p>' . esc_html__( 'OAuth Authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ) . '</p>
+					</div>
+				' );
+			}
 		}
 
-		$wpt_rate_limiting = ( isset( $_POST['wpt_rate_limiting'] ) ) ? 1 : 0;
-		update_option( 'wpt_rate_limiting', $wpt_rate_limiting );
-		$wpt_inline_edits = ( isset( $_POST['wpt_inline_edits'] ) ) ? 1 : 0;
-		update_option( 'wpt_inline_edits', $wpt_inline_edits );
-		$jd_twit_custom_url = ( isset( $_POST['jd_twit_custom_url'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_twit_custom_url'] ) ) : '' );
-		update_option( 'jd_twit_custom_url', $jd_twit_custom_url );
-		$wpt_default_rate_limit = ( isset( $_POST['wpt_default_rate_limit'] ) ? intval( $_POST['wpt_default_rate_limit'] ) : false );
-		update_option( 'wpt_default_rate_limit', $wpt_default_rate_limit );
-		$jd_strip_nonan = ( isset( $_POST['jd_strip_nonan'] ) ) ? 1 : 0;
-		update_option( 'jd_strip_nonan', $jd_strip_nonan );
-		$jd_twit_prepend = isset( $_POST['jd_twit_prepend'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_twit_prepend'] ) ) : '';
-		update_option( 'jd_twit_prepend', $jd_twit_prepend );
-		$jd_twit_append = isset( $_POST['jd_twit_append'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_twit_append'] ) ) : '';
-		update_option( 'jd_twit_append', $jd_twit_append );
-		$jd_post_excerpt = isset( $_POST['jd_post_excerpt'] ) ? (int) $_POST['jd_post_excerpt'] : 0;
-		update_option( 'jd_post_excerpt', $jd_post_excerpt );
-		$jd_max_tags = isset( $_POST['jd_max_tags'] ) ? (int) $_POST['jd_max_tags'] : 0;
-		update_option( 'jd_max_tags', $jd_max_tags );
-		$use_cats = ( isset( $_POST['wpt_use_cats'] ) ) ? 1 : 0;
-		update_option( 'wpt_use_cats', $use_cats );
-		$wpt_tag_source = ( ( isset( $_POST['wpt_tag_source'] ) && 'slug' === $_POST['wpt_tag_source'] ) ? 'slug' : '' );
-		update_option( 'wpt_tag_source', $wpt_tag_source );
-		$jd_max_characters = ( isset( $_POST['jd_max_characters'] ) ) ? (int) $_POST['jd_max_characters'] : 0;
-		update_option( 'jd_max_characters', $jd_max_characters );
-		$jd_replace_character = ( isset( $_POST['jd_replace_character'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_replace_character'] ) ) : '' );
-		update_option( 'jd_replace_character', $jd_replace_character );
-		$jd_date_format = isset( $_POST['jd_date_format'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_date_format'] ) ) : '';
-		update_option( 'jd_date_format', $jd_date_format );
-		$jd_dynamic_analytics = isset( $_POST['jd-dynamic-analytics'] ) ? sanitize_text_field( wp_unslash( $_POST['jd-dynamic-analytics'] ) ) : '';
-		update_option( 'jd_dynamic_analytics', $jd_dynamic_analytics );
+		// notifications from Mastodon connection.
+		if ( isset( $_POST['mastodon_settings'] ) ) {
+			if ( 'success' === $mastodon_message ) {
+				$admin_url = admin_url( 'admin.php?page=wp-tweets-pro?tab=basic' );
 
-		$twitter_analytics = ( isset( $_POST['twitter-analytics'] ) ) ? absint( $_POST['twitter-analytics'] ) : 0;
-		if ( 1 === (int) $twitter_analytics ) {
-			update_option( 'use_dynamic_analytics', 0 );
-			update_option( 'use-twitter-analytics', 1 );
-			update_option( 'no-analytics', 0 );
-		} elseif ( 2 === (int) $twitter_analytics ) {
-			update_option( 'use_dynamic_analytics', 1 );
-			update_option( 'use-twitter-analytics', 0 );
-			update_option( 'no-analytics', 0 );
-		} else {
-			update_option( 'use_dynamic_analytics', 0 );
-			update_option( 'use-twitter-analytics', 0 );
-			update_option( 'no-analytics', 1 );
+				print( '
+					<div id="message" class="updated fade">
+						<p>' . esc_html__( 'XPoster is now connected to your Mastodon instance.', 'wp-to-twitter' ) . " <a href='" . esc_url( $admin_url ) . "'>" . esc_html__( 'Configure your status update templates', 'wp-to-twitter' ) . '</a></p>
+					</div>
+				' );
+			} elseif ( 'failed' === $mastodon_message ) {
+				print( '
+					<div id="message" class="error fade">
+						<p>' . esc_html__( 'XPoster failed to connect with your Mastodon instance.', 'wp-to-twitter' ) . ' <strong>' . esc_html__( 'Error:', 'wp-to-twitter' ) . '</strong> ' . esc_html( get_option( 'wpt_error' ) ) . '</p>
+					</div>
+				' );
+			} elseif ( 'cleared' === $mastodon_message ) {
+				print( '
+					<div id="message" class="updated fade">
+						<p>' . esc_html__( 'Mastodon authentication data cleared.', 'wp-to-twitter' ) . '</p>
+					</div>
+				' );
+			} elseif ( 'noconnection' === $mastodon_message ) {
+				print( '
+					<div id="message" class="error fade">
+						<p>' . esc_html__( 'Mastodon authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ) . '</p>
+					</div>
+				' );
+			}
 		}
-		$analytics_campaign = isset( $_POST['twitter-analytics-campaign'] ) ? sanitize_text_field( wp_unslash( $_POST['twitter-analytics-campaign'] ) ) : '';
-		update_option( 'twitter-analytics-campaign', $analytics_campaign );
 
-		if ( isset( $_POST['wpt_caps'] ) ) {
-			$perms = map_deep( wp_unslash( $_POST['wpt_caps'] ), 'sanitize_text_field' );
-			$caps  = array( 'wpt_twitter_oauth', 'wpt_twitter_custom', 'wpt_twitter_switch', 'wpt_can_tweet', 'wpt_tweet_now' );
-			foreach ( $perms as $key => $value ) {
-				$role = get_role( $key );
-				if ( is_object( $role ) ) {
-					foreach ( $caps as $v ) {
-						if ( isset( $value[ $v ] ) ) {
-							$role->add_cap( $v );
-						} else {
-							$role->remove_cap( $v );
+		// notifications from Bluesky connection.
+		if ( isset( $_POST['bluesky_settings'] ) ) {
+			if ( 'success' === $bluesky_message ) {
+				$admin_url = admin_url( 'admin.php?page=wp-tweets-pro?tab=basic' );
+				wp_admin_notice(
+					__( 'XPoster is now connected to your Bluesky account.', 'wp-to-twitter' ) . " <a href='$admin_url'>" . __( 'Configure your status update templates', 'wp-to-twitter' ) . '</a>',
+					array(
+						'type' => 'notice',
+					)
+				);
+			} elseif ( 'failed' === $bluesky_message ) {
+				wp_admin_notice(
+					__( 'XPoster failed to connect with your Bluesky account.', 'wp-to-twitter' ) . ' <strong>' . __( 'Error:', 'wp-to-twitter' ) . '</strong> ' . get_option( 'wpt_error' ),
+					array(
+						'type' => 'error',
+					)
+				);
+			} elseif ( 'cleared' === $bluesky_message ) {
+				wp_admin_notice(
+					__( 'Bluesky authentication data cleared.', 'wp-to-twitter' ),
+					array(
+						'type' => 'notice',
+					)
+				);
+			} elseif ( 'noconnection' === $bluesky_message ) {
+				wp_admin_notice(
+					__( 'Bluesky authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ),
+					array(
+						'type' => 'error',
+					)
+				);
+			}
+		}
+
+		if ( isset( $_POST['submit-type'] ) && 'advanced' === $_POST['submit-type'] ) {
+			$default      = ( isset( $_POST['jd_tweet_default'] ) ) ? sanitize_textarea_field( wp_unslash( $_POST['jd_tweet_default'] ) ) : 0;
+			$default_edit = ( isset( $_POST['jd_tweet_default_edit'] ) ) ? sanitize_textarea_field( wp_unslash( $_POST['jd_tweet_default_edit'] ) ) : 0;
+			update_option( 'jd_tweet_default', $default );
+			update_option( 'jd_tweet_default_edit', $default_edit );
+
+			if ( isset( $_POST['wpt_rate_limiting'] ) && '1' !== get_option( 'wpt_rate_limiting' ) ) {
+				$extend = __( 'Rate Limiting is enabled. Default rate limits are set at 10 posts per category/term per hour. <a href="#special_cases">Edit global default</a> or edit individual terms to customize limits for each category or taxonomy term.', 'wp-to-twitter' );
+				wp_schedule_event( time() + 3600, 'hourly', 'wptratelimits' );
+			} else {
+				$extend = '';
+				wp_clear_scheduled_hook( 'wptratelimits' );
+			}
+
+			$wpt_rate_limiting = ( isset( $_POST['wpt_rate_limiting'] ) ) ? 1 : 0;
+			update_option( 'wpt_rate_limiting', $wpt_rate_limiting );
+			$wpt_inline_edits = ( isset( $_POST['wpt_inline_edits'] ) ) ? 1 : 0;
+			update_option( 'wpt_inline_edits', $wpt_inline_edits );
+			$jd_twit_custom_url = ( isset( $_POST['jd_twit_custom_url'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_twit_custom_url'] ) ) : '' );
+			update_option( 'jd_twit_custom_url', $jd_twit_custom_url );
+			$wpt_default_rate_limit = ( isset( $_POST['wpt_default_rate_limit'] ) ? intval( $_POST['wpt_default_rate_limit'] ) : false );
+			update_option( 'wpt_default_rate_limit', $wpt_default_rate_limit );
+			$jd_strip_nonan = ( isset( $_POST['jd_strip_nonan'] ) ) ? 1 : 0;
+			update_option( 'jd_strip_nonan', $jd_strip_nonan );
+			$jd_twit_prepend = isset( $_POST['jd_twit_prepend'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_twit_prepend'] ) ) : '';
+			update_option( 'jd_twit_prepend', $jd_twit_prepend );
+			$jd_twit_append = isset( $_POST['jd_twit_append'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_twit_append'] ) ) : '';
+			update_option( 'jd_twit_append', $jd_twit_append );
+			$jd_post_excerpt = isset( $_POST['jd_post_excerpt'] ) ? (int) $_POST['jd_post_excerpt'] : 0;
+			update_option( 'jd_post_excerpt', $jd_post_excerpt );
+			$jd_max_tags = isset( $_POST['jd_max_tags'] ) ? (int) $_POST['jd_max_tags'] : 0;
+			update_option( 'jd_max_tags', $jd_max_tags );
+			$use_cats = ( isset( $_POST['wpt_use_cats'] ) ) ? 1 : 0;
+			update_option( 'wpt_use_cats', $use_cats );
+			$wpt_tag_source = ( ( isset( $_POST['wpt_tag_source'] ) && 'slug' === $_POST['wpt_tag_source'] ) ? 'slug' : '' );
+			update_option( 'wpt_tag_source', $wpt_tag_source );
+			$jd_max_characters = ( isset( $_POST['jd_max_characters'] ) ) ? (int) $_POST['jd_max_characters'] : 0;
+			update_option( 'jd_max_characters', $jd_max_characters );
+			$jd_replace_character = ( isset( $_POST['jd_replace_character'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_replace_character'] ) ) : '' );
+			update_option( 'jd_replace_character', $jd_replace_character );
+			$jd_date_format = isset( $_POST['jd_date_format'] ) ? sanitize_text_field( wp_unslash( $_POST['jd_date_format'] ) ) : '';
+			update_option( 'jd_date_format', $jd_date_format );
+			$jd_dynamic_analytics = isset( $_POST['jd-dynamic-analytics'] ) ? sanitize_text_field( wp_unslash( $_POST['jd-dynamic-analytics'] ) ) : '';
+			update_option( 'jd_dynamic_analytics', $jd_dynamic_analytics );
+
+			$twitter_analytics = ( isset( $_POST['twitter-analytics'] ) ) ? absint( $_POST['twitter-analytics'] ) : 0;
+			if ( 1 === (int) $twitter_analytics ) {
+				update_option( 'use_dynamic_analytics', 0 );
+				update_option( 'use-twitter-analytics', 1 );
+				update_option( 'no-analytics', 0 );
+			} elseif ( 2 === (int) $twitter_analytics ) {
+				update_option( 'use_dynamic_analytics', 1 );
+				update_option( 'use-twitter-analytics', 0 );
+				update_option( 'no-analytics', 0 );
+			} else {
+				update_option( 'use_dynamic_analytics', 0 );
+				update_option( 'use-twitter-analytics', 0 );
+				update_option( 'no-analytics', 1 );
+			}
+			$analytics_campaign = isset( $_POST['twitter-analytics-campaign'] ) ? sanitize_text_field( wp_unslash( $_POST['twitter-analytics-campaign'] ) ) : '';
+			update_option( 'twitter-analytics-campaign', $analytics_campaign );
+
+			if ( isset( $_POST['wpt_caps'] ) ) {
+				$perms = map_deep( wp_unslash( $_POST['wpt_caps'] ), 'sanitize_text_field' );
+				$caps  = array( 'wpt_twitter_oauth', 'wpt_twitter_custom', 'wpt_twitter_switch', 'wpt_can_tweet', 'wpt_tweet_now' );
+				foreach ( $perms as $key => $value ) {
+					$role = get_role( $key );
+					if ( is_object( $role ) ) {
+						foreach ( $caps as $v ) {
+							if ( isset( $value[ $v ] ) ) {
+								$role->add_cap( $v );
+							} else {
+								$role->remove_cap( $v );
+							}
 						}
 					}
 				}
 			}
+
+			update_option( 'wp_debug_oauth', ( isset( $_POST['wp_debug_oauth'] ) ) ? 1 : 0 );
+			update_option( 'wpt_debug_tweets', ( isset( $_POST['wpt_debug_tweets'] ) ) ? 1 : 0 );
+			update_option( 'wpt_staging_mode', ( isset( $_POST['wpt_staging_mode'] ) ) ? 1 : 0 );
+			$wpt_truncation_order = isset( $_POST['wpt_truncation_order'] ) ? map_deep( wp_unslash( $_POST['wpt_truncation_order'] ), 'sanitize_text_field' ) : array();
+			update_option( 'wpt_truncation_order', $wpt_truncation_order );
+			$message .= __( 'XPoster Advanced Options Updated', 'wp-to-twitter' ) . '. ' . $extend;
 		}
 
-		update_option( 'wp_debug_oauth', ( isset( $_POST['wp_debug_oauth'] ) ) ? 1 : 0 );
-		update_option( 'wpt_debug_tweets', ( isset( $_POST['wpt_debug_tweets'] ) ) ? 1 : 0 );
-		update_option( 'wpt_staging_mode', ( isset( $_POST['wpt_staging_mode'] ) ) ? 1 : 0 );
-		$wpt_truncation_order = isset( $_POST['wpt_truncation_order'] ) ? map_deep( wp_unslash( $_POST['wpt_truncation_order'] ), 'sanitize_text_field' ) : array();
-		update_option( 'wpt_truncation_order', $wpt_truncation_order );
-		$message .= __( 'XPoster Advanced Options Updated', 'wp-to-twitter' ) . '. ' . $extend;
-	}
+		if ( isset( $_POST['submit-type'] ) && 'options' === $_POST['submit-type'] ) {
+			// UPDATE OPTIONS.
+			$wpt_settings = get_option( 'wpt_post_types' );
+			if ( ! is_array( $wpt_settings ) ) {
+				$wpt_settings = array();
+			}
 
-	if ( isset( $_POST['submit-type'] ) && 'options' === $_POST['submit-type'] ) {
-		// UPDATE OPTIONS.
-		$wpt_settings = get_option( 'wpt_post_types' );
-		if ( ! is_array( $wpt_settings ) ) {
-			$wpt_settings = array();
+			$keys       = array();
+			$values     = array();
+			$post_types = isset( $_POST['wpt_post_types'] ) ? map_deep( wp_unslash( $_POST['wpt_post_types'] ), 'sanitize_textarea_field' ) : array();
+			foreach ( $post_types as $key => $value ) {
+				// using wp_encode_emoji allows me to save emoji in templates.
+				// ...but I haven't found a way to convert the saved emoji *back* to unicode.
+				// sending the HTML entity just yields a broken character on X.com.
+				$array = array(
+					'post-published-update' => ( isset( $value['post-published-update'] ) ) ? $value['post-published-update'] : '',
+					'post-published-text'   => $value['post-published-text'],
+					'post-edited-update'    => ( isset( $value['post-edited-update'] ) ) ? $value['post-edited-update'] : '',
+					'post-edited-text'      => $value['post-edited-text'],
+				);
+				array_push( $keys, $key );
+				array_push( $values, $array );
+			}
+
+			$wpt_settings = array_combine( $keys, $values );
+			update_option( 'wpt_post_types', $wpt_settings );
+			$newlink_published_text = ( isset( $_POST['newlink-published-text'] ) ) ? sanitize_text_field( wp_unslash( $_POST['newlink-published-text'] ) ) : '';
+			update_option( 'newlink-published-text', $newlink_published_text );
+			update_option( 'jd_twit_blogroll', ( isset( $_POST['jd_twit_blogroll'] ) ) ? 1 : '' );
+			$message  = wpt_select_shortener( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
+			$message .= __( 'XPoster Options Updated', 'wp-to-twitter' );
+			/**
+			 * Filter the printed message after updating XPoster settings.
+			 *
+			 * @hook wpt_settings
+			 *
+			 * @param string $message Response after saving settings.
+			 * @param array  $post POST data, unsanitized.
+			 */
+			$message = apply_filters( 'wpt_settings', $message, $_POST );
 		}
 
-		$keys       = array();
-		$values     = array();
-		$post_types = isset( $_POST['wpt_post_types'] ) ? map_deep( wp_unslash( $_POST['wpt_post_types'] ), 'sanitize_textarea_field' ) : array();
-		foreach ( $post_types as $key => $value ) {
-			// using wp_encode_emoji allows me to save emoji in templates.
-			// ...but I haven't found a way to convert the saved emoji *back* to unicode.
-			// sending the HTML entity just yields a broken character on X.com.
-			$array = array(
-				'post-published-update' => ( isset( $value['post-published-update'] ) ) ? $value['post-published-update'] : '',
-				'post-published-text'   => $value['post-published-text'],
-				'post-edited-update'    => ( isset( $value['post-edited-update'] ) ) ? $value['post-edited-update'] : '',
-				'post-edited-text'      => $value['post-edited-text'],
+		if ( isset( $_POST['wpt_shortener_update'] ) && 'true' === $_POST['wpt_shortener_update'] ) {
+			$message = wpt_shortener_update( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
+		}
+
+		// Check whether the server has supported for needed functions.
+		if ( isset( $_POST['submit-type'] ) && 'check-support' === $_POST['submit-type'] ) {
+			$message = wpt_check_functions();
+		}
+
+		if ( $message ) {
+			wp_admin_notice(
+				$message,
+				array(
+					'dismissible' => true,
+					'type'        => 'success',
+				)
 			);
-			array_push( $keys, $key );
-			array_push( $values, $array );
 		}
-
-		$wpt_settings = array_combine( $keys, $values );
-		update_option( 'wpt_post_types', $wpt_settings );
-		$newlink_published_text = ( isset( $_POST['newlink-published-text'] ) ) ? sanitize_text_field( wp_unslash( $_POST['newlink-published-text'] ) ) : '';
-		update_option( 'newlink-published-text', $newlink_published_text );
-		update_option( 'jd_twit_blogroll', ( isset( $_POST['jd_twit_blogroll'] ) ) ? 1 : '' );
-		$message  = wpt_select_shortener( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
-		$message .= __( 'XPoster Options Updated', 'wp-to-twitter' );
-		/**
-		 * Filter the printed message after updating XPoster settings.
-		 *
-		 * @hook wpt_settings
-		 *
-		 * @param string $message Response after saving settings.
-		 * @param array  $post POST data, unsanitized.
-		 */
-		$message = apply_filters( 'wpt_settings', $message, $_POST );
-	}
-
-	if ( isset( $_POST['wpt_shortener_update'] ) && 'true' === $_POST['wpt_shortener_update'] ) {
-		$message = wpt_shortener_update( map_deep( wp_unslash( $_POST ), 'sanitize_text_field' ) );
-	}
-
-	// Check whether the server has supported for needed functions.
-	if ( isset( $_POST['submit-type'] ) && 'check-support' === $_POST['submit-type'] ) {
-		$message = wpt_check_functions();
-	}
-
-	if ( $message ) {
-		wp_admin_notice(
-			$message,
-			array(
-				'dismissible' => true,
-				'type'        => 'success',
-			)
-		);
 	}
 }
 
@@ -317,7 +316,7 @@ function wpt_possible_post_types() {
 	$return   = array();
 	foreach ( $post_types as $type ) {
 		// If post type is both private & has no UI, don't show.
-		if ( false === $type->public && false === $type->show_ui || in_array( $type->name, $excluded, true ) ) {
+		if ( ( false === $type->public && false === $type->show_ui ) || in_array( $type->name, $excluded, true ) ) {
 			continue;
 		}
 		$return[] = $type;
@@ -364,7 +363,7 @@ function wpt_update_settings() {
 
 	<?php
 		$default = ( '' === get_option( 'wtt_twitter_username', '' ) ) ? 'connection' : 'basic';
-		$current = ( isset( $_GET['tab'] ) ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : $default;
+		$current = ( isset( $_GET['tab'] ) ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : $default; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( 'connection' === $current ) {
 		if ( function_exists( 'wtt_connect_oauth' ) ) {
 			wtt_connect_oauth();
@@ -974,7 +973,7 @@ function wpt_sidebar() {
 		<div class="ui-sortable meta-box-sortables">
 			<div class="postbox">
 				<?php
-				$admin_url = admin_url( 'admin.php?page=wp-tweets-pro&amp;refresh_wpt_server_string=true' );
+				$admin_url = add_query_arg( 'refresh_wpt_server_string', wp_create_nonce( 'refresh_wpt_server_string' ), admin_url( 'admin.php?page=wp-tweets-pro' ) );
 				?>
 				<h3><?php esc_html_e( 'X.com Time Check', 'wp-to-twitter' ); ?> &bull; <a href='<?php echo esc_url( $admin_url ); ?>'><?php esc_html_e( 'Test again', 'wp-to-twitter' ); ?></a></h3>
 
@@ -1032,7 +1031,8 @@ function wpt_sidebar() {
 function wpt_do_server_check( $test = false ) {
 	$wpt_server_string = get_option( 'wpt_server_string' );
 	$date              = '';
-	if ( ! $wpt_server_string || isset( $_GET['refresh_wpt_server_string'] ) || true === $test ) {
+	$refresh_nonce     = isset( $_GET['refresh_wpt_server_string'] ) && wp_verify_nonce( $_GET['refresh_wpt_server_string'], 'refresh_wpt_server_string' );
+	if ( ! $wpt_server_string || $refresh_nonce || true === $test ) {
 		$server_time = gmdate( DATE_COOKIE );
 		$response    = wp_remote_get(
 			'https://x.com/',
@@ -1079,7 +1079,7 @@ function wpt_do_server_check( $test = false ) {
 
 		$wpt_server_string =
 			'<ul>
-				<li>' . esc_html__( 'Your server time:', 'wp-to-twitter' ) . '<br /><code>' . $server_time . '</code>' . '</li>' .
+				<li>' . esc_html__( 'Your server time:', 'wp-to-twitter' ) . '<br /><code>' . $server_time . '</code></li>' .
 				'<li>' . esc_html__( 'X.com\'s server time: ', 'wp-to-twitter' ) . '<br /><code>' . $date . '</code>' . "</li>
 				$timezone
 				$diff

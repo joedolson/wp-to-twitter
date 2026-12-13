@@ -191,6 +191,7 @@ function wpt_send_post_to_bluesky( $connection, $auth, $post_ID, $status, $image
 		$status = apply_filters( 'wpt_filter_bluesky_status', $status, $post_ID, $auth );
 		if ( $do_post ) {
 			$return = $connection->post_status( $status );
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
 			wpt_mail( 'Bluesky Connection Data', print_r( $return, 1 ), $post_ID );
 			if ( isset( $return['cid'] ) ) {
 				$success   = true;

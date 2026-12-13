@@ -107,10 +107,8 @@ function wpt_get_log( $data, $post_ID ) {
 
 /**
  * Clean up status update logs. Run once on admin load.
- *
- * @param int $post_ID Post ID.
  */
-function wpt_clean_logs( $post_ID ) {
+function wpt_clean_logs() {
 	$cleaned = get_option( 'wpt_logs_cleaned', 'false' );
 	if ( 'false' === $cleaned ) {
 		// one-time bulk remove logs that missed transient expiration.
@@ -133,7 +131,7 @@ function wpt_check_functions() {
 	// grab or set necessary variables.
 	$testurl  = get_bloginfo( 'url' );
 	$testpost = false;
-	$title    = urlencode( 'Your blog home' );
+	$title    = rawurlencode( 'Your blog home' );
 	/**
 	 * Filter the URL passed when running a test function.
 	 *
@@ -221,6 +219,7 @@ function wpt_check_functions() {
 function wpt_settings_tabs() {
 	$username = get_option( 'wtt_twitter_username' );
 	$default  = ( '' === $username || false === $username ) ? 'connection' : 'basic';
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	$current  = ( isset( $_GET['tab'] ) ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : $default;
 	$pro_text = ( function_exists( 'wpt_pro_exists' ) ) ? __( 'Pro Settings', 'wp-to-twitter' ) : __( 'XPoster PRO', 'wp-to-twitter' );
 
@@ -441,7 +440,7 @@ function wpt_debug_log( $subject, $body, $post_ID ) {
 function wpt_show_debug() {
 	global $post_ID;
 	if ( WPT_DEBUG ) {
-		$debug_log = get_post_meta( $post_ID, '_wpt_debug_log' );
+		$debug_log = get_post_meta( $post_ID, '_wpt_debug_log', false );
 
 		if ( ! empty( $debug_log ) ) {
 			?>
@@ -819,7 +818,6 @@ function wpt_pro_is_valid() {
  */
 function wpt_get_support_form() {
 	global $current_user;
-	$current_user   = wp_get_current_user();
 	$request        = '';
 	$response_email = $current_user->user_email;
 	// send fields for XPoster.
@@ -1031,15 +1029,14 @@ function wpt_check_mime_type( $attachment_id, $service ) {
 	return $return;
 }
 
-add_action( 'dp_duplicate_post', 'wpt_delete_copied_meta', 10, 2 );
-add_action( 'dp_duplicate_page', 'wpt_delete_copied_meta', 10, 2 );
+add_action( 'dp_duplicate_post', 'wpt_delete_copied_meta', 10, 1 );
+add_action( 'dp_duplicate_page', 'wpt_delete_copied_meta', 10, 1 );
 /**
  * Prevent 'Duplicate Posts' plug-in from copying XPoster meta data
  *
- * @param int    $new_id New post ID.
- * @param object $post Old Post.
+ * @param int $new_id New post ID.
  */
-function wpt_delete_copied_meta( $new_id, $post ) {
+function wpt_delete_copied_meta( $new_id ) {
 	/**
 	 * Filter to allow Duplicate Posts plugin to copy XPoster meta data when a post is duplicated.
 	 *
@@ -1135,8 +1132,8 @@ function wpt_text_linkify( $text, $service = 'bluesky' ) {
 			$hash_url    = 'https://bsky.app/hashtag/';
 			break;
 		case 'mastodon':
-			$profile_url = '' . '/@';
-			$hash_url    = '' . '/tags/';
+			$profile_url = '/@';
+			$hash_url    = '/tags/';
 			break;
 		case 'x':
 			$profile_url = 'https://x.com';

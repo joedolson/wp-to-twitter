@@ -439,7 +439,7 @@ class TmhOAuth {
 			$this->prepare_signing_key();
 
 			$this->auth_params['oauth_signature'] = $this->safe_encode(
-				base64_encode(
+				base64_encode( // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 					hash_hmac( 'sha1', $this->base_string, $this->signing_key, true )
 				)
 			);
@@ -691,8 +691,8 @@ class TmhOAuth {
 		}
 
 		// configure curl.
-		$c = curl_init();
-		curl_setopt_array(
+		$c = curl_init(); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_init
+		curl_setopt_array( // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt_array
 			$c,
 			array(
 				CURLOPT_USERAGENT      => $this->config['user_agent'],
@@ -713,21 +713,26 @@ class TmhOAuth {
 		);
 
 		if ( false !== $this->config['curl_cainfo'] ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 			curl_setopt( $c, CURLOPT_CAINFO, $this->config['curl_cainfo'] );
 		}
 
 		if ( false !== $this->config['curl_capath'] ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 			curl_setopt( $c, CURLOPT_CAPATH, $this->config['curl_capath'] );
 		}
 
 		if ( false !== $this->config['curl_proxyuserpwd'] ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 			curl_setopt( $c, CURLOPT_PROXYUSERPWD, $this->config['curl_proxyuserpwd'] );
 		}
 
 		if ( $this->config['is_streaming'] ) {
 			// process the body.
 			$this->response['content-length'] = 0;
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 			curl_setopt( $c, CURLOPT_TIMEOUT, 0 );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 			curl_setopt( $c, CURLOPT_WRITEFUNCTION, array( $this, 'curl_write' ) );
 		}
 
@@ -735,10 +740,13 @@ class TmhOAuth {
 			case 'GET':
 				break;
 			case 'POST':
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 				curl_setopt( $c, CURLOPT_POST, true );
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 				curl_setopt( $c, CURLOPT_POSTFIELDS, $this->request_params );
 				break;
 			default:
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 				curl_setopt( $c, CURLOPT_CUSTOMREQUEST, $this->method );
 		}
 
@@ -750,6 +758,7 @@ class TmhOAuth {
 				}
 				$this->request_params = implode( '&', $ps );
 			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 			curl_setopt( $c, CURLOPT_POSTFIELDS, $this->request_params );
 		}
 
@@ -757,6 +766,7 @@ class TmhOAuth {
 			foreach ( $this->headers as $k => $v ) {
 				$headers[] = trim( $k . ': ' . $v );
 			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
 			curl_setopt( $c, CURLOPT_HTTPHEADER, $headers );
 		}
 
@@ -765,12 +775,11 @@ class TmhOAuth {
 		}
 
 		// Run the curl command.
-		$response = curl_exec( $c );
-		$code     = curl_getinfo( $c, CURLINFO_HTTP_CODE );
-		$info     = curl_getinfo( $c );
-		$error    = curl_error( $c );
-		$errno    = curl_errno( $c );
-		curl_close( $c );
+		$response = curl_exec( $c ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_exec
+		$code     = curl_getinfo( $c, CURLINFO_HTTP_CODE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo
+		$info     = curl_getinfo( $c ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_getinfo
+		$error    = curl_error( $c ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_error
+		$errno    = curl_errno( $c ); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_errno
 
 		// store the response.
 		$this->response['code']     = $code;

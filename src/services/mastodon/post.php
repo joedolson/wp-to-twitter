@@ -136,6 +136,7 @@ function wpt_send_post_to_mastodon( $connection, $auth, $post_ID, $status ) {
 		$status = apply_filters( 'wpt_filter_mastodon_status', $status, $post_ID, $auth );
 		if ( $do_post ) {
 			$return = $connection->post_status( $status );
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r
 			wpt_mail( 'Mastodon Connection Data', print_r( $return, 1 ), $post_ID );
 			if ( isset( $return['id'] ) ) {
 				$success   = true;
