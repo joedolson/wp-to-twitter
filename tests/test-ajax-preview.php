@@ -5,6 +5,9 @@
  * @package XPoster
  */
 
+/**
+ * Test AJAX preview functionality.
+ */
 class Tests_WP_To_Twitter_Ajax_Preview extends WP_Ajax_UnitTestCase {
 	/**
 	 * Post used for the preview.

@@ -166,6 +166,7 @@ function wpt_ajax_preview_statuses( $context ) {
 		$auth     = ( 'main' === $author || ! $author ) ? false : $author;
 		$account  = $auth ? (string) $auth : 'main';
 		$user     = $auth ? get_userdata( $auth ) : false;
+		// Translators: user ID for the account label.
 		$label    = $auth ? ( $user ? sprintf( '%1$s (#%2$s)', $user->display_name, $auth ) : sprintf( __( 'User %s', 'wp-to-twitter' ), $auth ) ) : __( 'Main account', 'wp-to-twitter' );
 		$services = wpt_check_connections( $auth, true );
 		foreach ( $services as $service => $connected ) {

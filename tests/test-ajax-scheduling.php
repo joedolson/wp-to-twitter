@@ -1,10 +1,13 @@
 <?php
 /**
- * Verify manually scheduled status update templates.
+ * Class Tests_WP_To_Twitter_Ajax_Scheduling
  *
  * @package XPoster
  */
 
+/**
+ * Test AJAX scheduling conditions.
+ */
 class Tests_WP_To_Twitter_Ajax_Scheduling extends WP_UnitTestCase {
 	/**
 	 * Schedule the requested text and inspect the event passed to WordPress.
