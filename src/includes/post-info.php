@@ -84,7 +84,14 @@ function wpt_post_info( $post_ID ) {
 	$post_excerpt          = ( '' === trim( $post->post_excerpt ) ) ? mb_substr( wp_strip_all_tags( strip_shortcodes( $post->post_content ) ), 0, $excerpt_length ) : mb_substr( wp_strip_all_tags( strip_shortcodes( $post->post_excerpt ) ), 0, $excerpt_length );
 	$values['postExcerpt'] = ( $post_excerpt ) ? html_entity_decode( $post_excerpt, ENT_COMPAT, $encoding ) : '';
 	$thisposttitle         = $post->post_title;
-	if ( '' === $thisposttitle && isset( $_POST['title'] ) ) {
+	if (
+		'' === $thisposttitle
+		&& isset( $_POST['title'], $_POST['_wpnonce'] )
+		&& wp_verify_nonce(
+			sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ),
+			'update-post_' . $post_ID
+		)
+	) {
 		$thisposttitle = wp_kses_post( wp_unslash( $_POST['title'] ) );
 	}
 	$thisposttitle = wp_strip_all_tags( apply_filters( 'the_title', wp_unslash( $thisposttitle ), $post_ID ) );
