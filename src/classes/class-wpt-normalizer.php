@@ -348,11 +348,13 @@ class WPT_Normalizer {
 	 * @return string file contents or false.
 	 */
 	protected static function get_data( $file ) {
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_get_contents, WordPress.WP.AlternativeFunctions.unserialize
 		$file = __DIR__ . '/unidata/' . $file . '.ser';
 		if ( file_exists( $file ) ) {
 			return unserialize( file_get_contents( $file ) );
 		} else {
 			return false;
 		}
+		// phpcs:enable WordPress.WP.AlternativeFunctions.file_get_contents, WordPress.WP.AlternativeFunctions.unserialize
 	}
 }
