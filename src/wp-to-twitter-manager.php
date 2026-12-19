@@ -269,7 +269,7 @@ function wpt_updated_settings() {
 			 * @hook wpt_settings
 			 *
 			 * @param string $message Response after saving settings.
-			 * @param array  $post POST data, unsanitized.
+			 * @param array  $post POST data, unsanitized, after nonce verification.
 			 */
 			$message = apply_filters( 'wpt_settings', $message, $_POST );
 		}
@@ -1158,16 +1158,17 @@ function wpt_auto_tweet() {
 	<?php
 }
 
-add_filter( 'wpt_settings', 'wpt_set_auto_tweet_allowed', 10, 1 );
+add_filter( 'wpt_settings', 'wpt_set_auto_tweet_allowed', 10, 2 );
 /**
  * Set the automatic status update allowed parameter.
  *
  * @param string $message Message passed from filter.
+ * @param array  $post POST data, unsanitized, after nonce verification.
  *
  * @return string
  */
-function wpt_set_auto_tweet_allowed( $message ) {
-	if ( isset( $_POST['wpt_auto_tweet_allowed'] ) ) {
+function wpt_set_auto_tweet_allowed( $message, $post ) {
+	if ( isset( $post['wpt_auto_tweet_allowed'] ) ) {
 		update_option( 'wpt_auto_tweet_allowed', '1' );
 	} else {
 		delete_option( 'wpt_auto_tweet_allowed' );
