@@ -109,7 +109,7 @@
 				$.post(ajaxurl, requestData('schedule')).done(function (response) {
 					$log.text(response).show(300);
 				}).fail(function () {
-					$log.text(wpt_data.send_error).show();
+					$log.text(wpt_data.schedule_error).show();
 				}).always(function () {
 					$button.prop('disabled', false);
 				});
@@ -130,10 +130,14 @@
 			}).fail(function () {
 				$log.text(wpt_data.send_error).show();
 			}).always(function () {
+				const restoreFocus = document.activeElement === $confirm[0];
 				clearPreview();
 				$confirm.prop('disabled', false);
 				$('button.tweet[data-action="tweet"]').prop('disabled', false);
 				$('button.schedule').prop('disabled', !$('#wpt_set_tweet_time').is(':visible'));
+				if (restoreFocus) {
+					$('button.tweet[data-action="tweet"]').focus();
+				}
 			});
 		});
 	});

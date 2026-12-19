@@ -1179,12 +1179,13 @@ function wpt_admin_scripts() {
 				'wpt.ajax',
 				'wpt_data',
 				array(
-					'post_ID'       => $post->ID,
-					'action'        => 'wpt_post_update',
-					'security'      => wp_create_nonce( 'wpt-tweet-nonce' ),
-					'confirm'       => __( 'Confirm and send', 'wp-to-twitter' ),
-					'preview_error' => __( 'Could not preview the update. Please try again.', 'wp-to-twitter' ),
-					'send_error'    => __( 'The update could not be confirmed. Check its status before trying again.', 'wp-to-twitter' ),
+					'post_ID'        => $post->ID,
+					'action'         => 'wpt_post_update',
+					'security'       => wp_create_nonce( 'wpt-tweet-nonce' ),
+					'confirm'        => __( 'Confirm and send', 'wp-to-twitter' ),
+					'preview_error'  => __( 'Could not preview the update. Please try again.', 'wp-to-twitter' ),
+					'send_error'     => __( 'The update could not be confirmed. Check its status before trying again.', 'wp-to-twitter' ),
+					'schedule_error' => __( 'The update could not be scheduled. Please try again.', 'wp-to-twitter' ),
 				)
 			);
 		}

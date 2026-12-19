@@ -102,7 +102,10 @@ class Tests_WP_To_Twitter_Duplicate_Prevention extends WP_UnitTestCase {
 			$post_id,
 			false,
 			'New post: #title#',
-			array( 'x' => true, 'mastodon' => true ),
+			array(
+				'x'        => true,
+				'mastodon' => true,
+			),
 			array( 'x' => 'The confirmed update' )
 		);
 
@@ -118,7 +121,15 @@ class Tests_WP_To_Twitter_Duplicate_Prevention extends WP_UnitTestCase {
 		$template = 'New post: #title#';
 		update_post_meta( $post_id, '_wpt_post_template_x', 'X only: #title#' );
 
-		$checks = wpt_prepare_post( $post_id, false, $template, array( 'x' => true, 'mastodon' => true ) );
+		$checks = wpt_prepare_post(
+			$post_id,
+			false,
+			$template,
+			array(
+				'x'        => true,
+				'mastodon' => true,
+			)
+		);
 
 		$this->assertSame( wpt_truncate_status( $template, array(), $post_id, false, false, 'mastodon' ), $checks['mastodon'] );
 		$this->assertNotSame( $checks['x'], $checks['mastodon'] );

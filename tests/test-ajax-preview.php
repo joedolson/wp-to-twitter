@@ -61,11 +61,11 @@ class Tests_WP_To_Twitter_Ajax_Preview extends WP_Ajax_UnitTestCase {
 	 * Changing an update after preview prevents confirmation from sending it.
 	 */
 	public function test_changed_update_requires_another_preview() {
-		$response                = $this->request_preview();
-		$_POST['tweet_action']   = 'tweet';
-		$_POST['preview_token']  = $response['data']['token'];
-		$_POST['mastodon_text']  = 'Changed: #title#';
-		$this->_last_response    = '';
+		$response               = $this->request_preview();
+		$_POST['tweet_action']  = 'tweet';
+		$_POST['preview_token'] = $response['data']['token'];
+		$_POST['mastodon_text'] = 'Changed: #title#';
+		$this->_last_response   = '';
 
 		$this->expectException( 'WPAjaxDieStopException' );
 		$this->expectExceptionMessage( 'preview has expired or the update has changed' );
@@ -79,12 +79,12 @@ class Tests_WP_To_Twitter_Ajax_Preview extends WP_Ajax_UnitTestCase {
 	 */
 	private function request_preview() {
 		$_POST = array(
-			'security'       => wp_create_nonce( 'wpt-tweet-nonce' ),
-			'tweet_action'   => 'preview',
-			'tweet_post_id'  => $this->post_id,
-			'tweet_text'     => '',
-			'mastodon_text'  => 'Mastodon: #title#',
-			'omit'           => array( 'mastodon' ),
+			'security'      => wp_create_nonce( 'wpt-tweet-nonce' ),
+			'tweet_action'  => 'preview',
+			'tweet_post_id' => $this->post_id,
+			'tweet_text'    => '',
+			'mastodon_text' => 'Mastodon: #title#',
+			'omit'          => array( 'mastodon' ),
 		);
 		try {
 			$this->_handleAjax( 'wpt_post_update' );

@@ -61,7 +61,7 @@ function wpt_ajax_tweet() {
 			$variant_fields[ $service ] = ! empty( $_REQUEST[ $field ] );
 			$variants[ $service ]       = $variant_fields[ $service ] ? sanitize_textarea_field( wp_unslash( $_REQUEST[ $field ] ) ) : '';
 		}
-		$context = array(
+		$context  = array(
 			'post_id'        => $post_ID,
 			'authors'        => $authors,
 			'omit'           => $omit,
@@ -166,7 +166,7 @@ function wpt_ajax_preview_statuses( $context ) {
 		$auth     = ( 'main' === $author || ! $author ) ? false : $author;
 		$account  = $auth ? (string) $auth : 'main';
 		$user     = $auth ? get_userdata( $auth ) : false;
-		$label    = $auth ? ( $user ? $user->display_name : sprintf( __( 'User %s', 'wp-to-twitter' ), $auth ) ) : __( 'Main account', 'wp-to-twitter' );
+		$label    = $auth ? ( $user ? sprintf( '%1$s (#%2$s)', $user->display_name, $auth ) : sprintf( __( 'User %s', 'wp-to-twitter' ), $auth ) ) : __( 'Main account', 'wp-to-twitter' );
 		$services = wpt_check_connections( $auth, true );
 		foreach ( $services as $service => $connected ) {
 			$enabled = ! in_array( $service, $context['omit'], true ) && ! in_array( $service, array_keys( $disabled ), true );
@@ -182,7 +182,7 @@ function wpt_ajax_preview_statuses( $context ) {
 				$template = $context['sentence'];
 			}
 			$text = wpt_truncate_status( $template, array(), $post_ID, false, $auth, $service, true );
-			if ( '' === $text ) {
+			if ( ! is_string( $text ) || '' === $text ) {
 				wp_send_json_error( __( 'The update is empty and cannot be sent.', 'wp-to-twitter' ) );
 			}
 			$statuses[ $account ][ $service ] = $text;
@@ -199,8 +199,20 @@ function wpt_ajax_preview_statuses( $context ) {
 
 	$token = wp_generate_uuid4();
 	$key   = 'wpt_preview_' . get_current_user_id() . '_' . $token;
-	if ( ! set_transient( $key, array( 'context' => $context, 'statuses' => $statuses ), 10 * MINUTE_IN_SECONDS ) ) {
+	if ( ! set_transient(
+		$key,
+		array(
+			'context'  => $context,
+			'statuses' => $statuses,
+		),
+		10 * MINUTE_IN_SECONDS
+	) ) {
 		wp_send_json_error( __( 'The preview could not be saved. Please try again.', 'wp-to-twitter' ) );
 	}
-	wp_send_json_success( array( 'token' => $token, 'previews' => $previews ) );
+	wp_send_json_success(
+		array(
+			'token'    => $token,
+			'previews' => $previews,
+		)
+	);
 }
