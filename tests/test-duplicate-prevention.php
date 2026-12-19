@@ -90,4 +90,37 @@ class Tests_WP_To_Twitter_Duplicate_Prevention extends WP_UnitTestCase {
 		$this->assertNotFalse( $checks['x'] );
 		$this->assertSame( wpt_truncate_status( $template, array(), $post_id, false, false, 'x' ), $checks['x'] );
 	}
+
+	/**
+	 * Confirmed previews are sent unchanged and do not enable unpreviewed services.
+	 */
+	public function test_prepare_post_uses_confirmed_preview() {
+		$post_id = $this->create_published_post();
+		update_post_meta( $post_id, '_wpt_post_template_x', 'A different template' );
+
+		$checks = wpt_prepare_post(
+			$post_id,
+			false,
+			'New post: #title#',
+			array( 'x' => true, 'mastodon' => true ),
+			array( 'x' => 'The confirmed update' )
+		);
+
+		$this->assertSame( 'The confirmed update', $checks['x'] );
+		$this->assertFalse( $checks['mastodon'] );
+	}
+
+	/**
+	 * One service's custom template must not become another service's default.
+	 */
+	public function test_prepare_post_keeps_service_templates_separate() {
+		$post_id  = $this->create_published_post();
+		$template = 'New post: #title#';
+		update_post_meta( $post_id, '_wpt_post_template_x', 'X only: #title#' );
+
+		$checks = wpt_prepare_post( $post_id, false, $template, array( 'x' => true, 'mastodon' => true ) );
+
+		$this->assertSame( wpt_truncate_status( $template, array(), $post_id, false, false, 'mastodon' ), $checks['mastodon'] );
+		$this->assertNotSame( $checks['x'], $checks['mastodon'] );
+	}
 }

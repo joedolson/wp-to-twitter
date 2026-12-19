@@ -41,9 +41,6 @@ function wpt_ajax_tweet() {
 		$options  = get_option( 'wpt_post_types' );
 		$post_ID  = isset( $_REQUEST['tweet_post_id'] ) ? intval( $_REQUEST['tweet_post_id'] ) : false;
 		$image_id = ( isset( $_REQUEST['image_id'] ) && null !== $_REQUEST['image_id'] ) ? (int) $_REQUEST['image_id'] : false;
-		if ( $image_id ) {
-			update_post_meta( $post_ID, '_wpt_custom_image', $image_id );
-		}
 		$omitted  = ( isset( $_REQUEST['omit'] ) ) ? map_deep( wp_unslash( $_REQUEST['omit'] ), 'sanitize_text_field' ) : array();
 		$services = wpt_check_connections( false, true );
 		$omit     = array();
@@ -53,38 +50,67 @@ function wpt_ajax_tweet() {
 				$omit[] = $service;
 			}
 		}
-		update_post_meta( $post_ID, '_wpt_omit_services', $omit );
 		$type           = get_post_type( $post_ID );
-		$default        = ( isset( $options[ $type ]['post-edited-text'] ) ) ? $options[ $type ]['post-edited-text'] : '';
+		$default_key    = ( 'schedule' === $action ) ? 'post-published-text' : 'post-edited-text';
+		$default        = ( isset( $options[ $type ][ $default_key ] ) ) ? $options[ $type ][ $default_key ] : '';
 		$sentence       = ( isset( $_REQUEST['tweet_text'] ) && ! empty( $_REQUEST['tweet_text'] ) ) ? sanitize_textarea_field( wp_unslash( $_REQUEST['tweet_text'] ) ) : $default;
+		$variants       = array();
+		$variant_fields = array();
+		foreach ( array( 'x', 'mastodon', 'bluesky' ) as $service ) {
+			$field                      = $service . '_text';
+			$variant_fields[ $service ] = ! empty( $_REQUEST[ $field ] );
+			$variants[ $service ]       = $variant_fields[ $service ] ? sanitize_textarea_field( wp_unslash( $_REQUEST[ $field ] ) ) : '';
+		}
+		$context = array(
+			'post_id'        => $post_ID,
+			'authors'        => $authors,
+			'omit'           => $omit,
+			'upload'         => $upload,
+			'image_id'       => $image_id,
+			'sentence'       => $sentence,
+			'variants'       => $variants,
+			'variant_fields' => $variant_fields,
+		);
+		$rendered = null;
+		if ( 'preview' === $action ) {
+			wpt_ajax_preview_statuses( $context );
+		} elseif ( 'tweet' === $action ) {
+			$token = isset( $_REQUEST['preview_token'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['preview_token'] ) ) : '';
+			$key   = 'wpt_preview_' . get_current_user_id() . '_' . $token;
+			$saved = preg_match( '/^[a-f0-9-]{36}$/', $token ) ? get_transient( $key ) : false;
+			if ( ! is_array( $saved ) || $saved['context'] !== $context ) {
+				wp_die( esc_html__( 'The preview has expired or the update has changed. Please preview it again.', 'wp-to-twitter' ) );
+			}
+			delete_transient( $key );
+			$rendered = $saved['statuses'];
+		}
+		if ( $image_id ) {
+			update_post_meta( $post_ID, '_wpt_custom_image', $image_id );
+		}
+		update_post_meta( $post_ID, '_wpt_omit_services', $omit );
 		$schedule       = ( isset( $_REQUEST['tweet_schedule'] ) ) ? strtotime( sanitize_text_field( wp_unslash( $_REQUEST['tweet_schedule'] ) ) ) : wp_rand( 60, 240 );
 		$print_schedule = date_i18n( get_option( 'date_format' ) . ' @ ' . get_option( 'time_format' ), $schedule );
 		$offset         = ( 60 * 60 * get_option( 'gmt_offset' ) );
 		$schedule       = $schedule - $offset;
 		$media          = ( '1' === $upload ) ? false : true; // this is correct; the boolean logic is reversed. Blah.
 
-		if ( isset( $_REQUEST['x_text'] ) && ! empty( $_REQUEST['x_text'] ) ) {
-			$template = sanitize_textarea_field( wp_unslash( $_REQUEST['x_text'] ) );
-			update_post_meta( $post_ID, '_wpt_post_template_x', $template );
-		}
-
-		if ( isset( $_REQUEST['mastodon_text'] ) && ! empty( $_REQUEST['mastodon_text'] ) ) {
-			$template = sanitize_textarea_field( wp_unslash( $_REQUEST['mastodon_text'] ) );
-			update_post_meta( $post_ID, '_wpt_post_template_mastodon', $template );
-		}
-
-		if ( isset( $_REQUEST['bluesky_text'] ) && ! empty( $_REQUEST['bluesky_text'] ) ) {
-			$template = sanitize_textarea_field( wp_unslash( $_REQUEST['bluesky_text'] ) );
-			update_post_meta( $post_ID, '_wpt_post_template_bluesky', $template );
+		foreach ( $variants as $service => $template ) {
+			if ( $variant_fields[ $service ] ) {
+				update_post_meta( $post_ID, '_wpt_post_template_' . $service, $template );
+			}
 		}
 		foreach ( $authors as $auth ) {
 			$notice = '';
 			$auth   = ( 'main' === $auth ) ? false : $auth;
 			switch ( $action ) {
 				case 'tweet':
-					$results = wpt_post_to_service( $sentence, $auth, $post_ID, $media );
-					foreach ( $results as $result ) {
-						$notice .= ( '' === $notice ) ? $result['notice'] : '; ' . $result['notice'];
+					$account  = $auth ? (string) $auth : 'main';
+					$statuses = isset( $rendered[ $account ] ) ? $rendered[ $account ] : array();
+					$results  = wpt_post_to_service( $sentence, $auth, $post_ID, $media, $statuses );
+					if ( is_array( $results ) ) {
+						foreach ( $results as $result ) {
+							$notice .= ( '' === $notice ) ? $result['notice'] : '; ' . $result['notice'];
+						}
 					}
 					break;
 				case 'schedule':
@@ -106,6 +132,9 @@ function wpt_ajax_tweet() {
 			} else {
 				$message = is_array( $log ) ? $log['message'] : $log;
 			}
+			if ( 'tweet' === $action && empty( $message ) ) {
+				$message = __( 'The update was not sent. Check the update history for details.', 'wp-to-twitter' );
+			}
 			// Translators: Full text of Update, time scheduled for.
 			$return = ( 'tweet' === $action ) ? $message : sprintf( __( 'Update scheduled: %1$s for %2$s', 'wp-to-twitter' ), '"' . $sentence . '"', $print_schedule );
 			echo esc_html( $return );
@@ -117,4 +146,61 @@ function wpt_ajax_tweet() {
 		esc_html_e( 'You are not authorized to perform this action', 'wp-to-twitter' );
 	}
 	die;
+}
+
+/**
+ * Render and save the exact status text for a manual update confirmation.
+ *
+ * @param array $context Sanitized update settings.
+ */
+function wpt_ajax_preview_statuses( $context ) {
+	$post_ID = $context['post_id'];
+	if ( 'publish' !== get_post_status( $post_ID ) ) {
+		wp_send_json_error( __( 'This post is no longer published or has been deleted.', 'wp-to-twitter' ) );
+	}
+
+	$statuses = array();
+	$previews = array();
+	$disabled = get_option( 'wpt_disabled_services', array() );
+	foreach ( $context['authors'] as $author ) {
+		$auth     = ( 'main' === $author || ! $author ) ? false : $author;
+		$account  = $auth ? (string) $auth : 'main';
+		$user     = $auth ? get_userdata( $auth ) : false;
+		$label    = $auth ? ( $user ? $user->display_name : sprintf( __( 'User %s', 'wp-to-twitter' ), $auth ) ) : __( 'Main account', 'wp-to-twitter' );
+		$services = wpt_check_connections( $auth, true );
+		foreach ( $services as $service => $connected ) {
+			$enabled = ! in_array( $service, $context['omit'], true ) && ! in_array( $service, array_keys( $disabled ), true );
+			$enabled = apply_filters( 'wpt_service_enabled', $enabled, $post_ID, $service );
+			if ( ! $connected || ! $enabled ) {
+				continue;
+			}
+			$template = $context['variants'][ $service ];
+			if ( ! $context['variant_fields'][ $service ] ) {
+				$template = get_post_meta( $post_ID, '_wpt_post_template_' . $service, true );
+			}
+			if ( '' === $template ) {
+				$template = $context['sentence'];
+			}
+			$text = wpt_truncate_status( $template, array(), $post_ID, false, $auth, $service, true );
+			if ( '' === $text ) {
+				wp_send_json_error( __( 'The update is empty and cannot be sent.', 'wp-to-twitter' ) );
+			}
+			$statuses[ $account ][ $service ] = $text;
+			$previews[]                       = array(
+				/* translators: 1: account name, 2: service name. */
+				'label' => sprintf( __( '%1$s - %2$s', 'wp-to-twitter' ), $label, ucfirst( $service ) ),
+				'text'  => $text,
+			);
+		}
+	}
+	if ( empty( $previews ) ) {
+		wp_send_json_error( __( 'No connected services are selected for this update.', 'wp-to-twitter' ) );
+	}
+
+	$token = wp_generate_uuid4();
+	$key   = 'wpt_preview_' . get_current_user_id() . '_' . $token;
+	if ( ! set_transient( $key, array( 'context' => $context, 'statuses' => $statuses ), 10 * MINUTE_IN_SECONDS ) ) {
+		wp_send_json_error( __( 'The preview could not be saved. Please try again.', 'wp-to-twitter' ) );
+	}
+	wp_send_json_success( array( 'token' => $token, 'previews' => $previews ) );
 }

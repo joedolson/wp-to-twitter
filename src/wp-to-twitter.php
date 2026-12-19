@@ -361,11 +361,12 @@ function wpt_service_enabled( $post_ID = false, $service = 'bluesky' ) {
  * @param int          $auth Author ID.
  * @param int          $post_ID Post ID.
  * @param null|boolean $media Whether to upload media attached to the post specified in $post_ID. Default null, using default post settings.
+ * @param array|null   $rendered Previously rendered statuses, keyed by service.
  *
  * @return boolean|array False if blocked, array of statuses if attempted.
  */
-function wpt_post_to_service( $template, $auth = false, $post_ID = false, $media = null ) {
-	$results = wpt_post_to_twitter( $template, $auth, $post_ID, $media );
+function wpt_post_to_service( $template, $auth = false, $post_ID = false, $media = null, $rendered = null ) {
+	$results = wpt_post_to_twitter( $template, $auth, $post_ID, $media, $rendered );
 	$return  = $results;
 	if ( $results && is_array( $results ) ) {
 		$info      = array_pop( $results );
@@ -386,10 +387,11 @@ function wpt_post_to_service( $template, $auth = false, $post_ID = false, $media
  * @param int          $auth Author ID.
  * @param int          $post_ID Post ID.
  * @param null|boolean $media Whether to upload media attached to the post specified in $post_ID. Default null, using default post settings.
+ * @param array|null   $rendered Previously rendered statuses, keyed by service.
  *
  * @return boolean|array False if blocked, array of statuses if attempted.
  */
-function wpt_post_to_twitter( $template, $auth = false, $post_ID = false, $media = null ) {
+function wpt_post_to_twitter( $template, $auth = false, $post_ID = false, $media = null, $rendered = null ) {
 	// If an ID is set but the post is not currently present or published, ignore.
 	$return = array();
 	if ( $post_ID ) {
@@ -435,7 +437,7 @@ function wpt_post_to_twitter( $template, $auth = false, $post_ID = false, $media
 	} // exit silently if not authorized.
 
 	// Check if this update has already been sent to a given service.
-	$check = wpt_prepare_post( $post_ID, $auth, $template, $connections );
+	$check = wpt_prepare_post( $post_ID, $auth, $template, $connections, $rendered );
 
 	// if has media, must have a valid attachment.
 	$media      = ( null === $media ) ? wpt_post_with_media( $post_ID ) : $media;
@@ -510,22 +512,23 @@ function wpt_get_custom_template( $post_ID, $template, $service ) {
 /**
  * Check whether a status update has already been sent; expands the passed template to create status update to test.
  *
- * @param int      $post_ID Post ID.
- * @param int|bool $auth Author ID or false.
- * @param string   $template Status template.
- * @param array    $connections Array of active connection information.
+ * @param int        $post_ID Post ID.
+ * @param int|bool   $auth Author ID or false.
+ * @param string     $template Status template.
+ * @param array      $connections Array of active connection information.
+ * @param array|null $rendered Previously rendered statuses, keyed by service.
  *
  * @return array Array of statuses by service or false, if blocked.
  */
-function wpt_prepare_post( $post_ID, $auth, $template, $connections ) {
+function wpt_prepare_post( $post_ID, $auth, $template, $connections, $rendered = null ) {
 	$checks = array();
 	foreach ( $connections as $service => $connected ) {
-		if ( ! $connected || ! wpt_service_enabled( $post_ID, $service ) ) {
+		if ( ! $connected || ! wpt_service_enabled( $post_ID, $service ) || ( null !== $rendered && ! array_key_exists( $service, $rendered ) ) ) {
 			$checks[ $service ] = false;
 			continue;
 		}
-		$template = wpt_get_custom_template( $post_ID, $template, $service );
-		$status   = wpt_truncate_status( $template, array(), $post_ID, false, $auth, $service );
+		$service_template = wpt_get_custom_template( $post_ID, $template, $service );
+		$status           = ( null !== $rendered ) ? $rendered[ $service ] : wpt_truncate_status( $service_template, array(), $post_ID, false, $auth, $service );
 		// Get last sent to this service.
 		$check = ( ! $auth ) ? get_option( 'wpt_last_' . $service, '' ) : get_user_meta( $auth, 'wpt_last_' . $service, true );
 		// prevent duplicate status updates. Checks whether this text has already been sent.
@@ -1176,9 +1179,12 @@ function wpt_admin_scripts() {
 				'wpt.ajax',
 				'wpt_data',
 				array(
-					'post_ID'  => $post->ID,
-					'action'   => 'wpt_post_update',
-					'security' => wp_create_nonce( 'wpt-tweet-nonce' ),
+					'post_ID'       => $post->ID,
+					'action'        => 'wpt_post_update',
+					'security'      => wp_create_nonce( 'wpt-tweet-nonce' ),
+					'confirm'       => __( 'Confirm and send', 'wp-to-twitter' ),
+					'preview_error' => __( 'Could not preview the update. Please try again.', 'wp-to-twitter' ),
+					'send_error'    => __( 'The update could not be confirmed. Check its status before trying again.', 'wp-to-twitter' ),
 				)
 			);
 		}
