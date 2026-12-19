@@ -862,7 +862,13 @@ function wpt_classify_post_update( $post_ID, $type, $post_info, $updated = null,
 	$new = wpt_post_is_new( $post_info['_postModified'], $post_info['_postDate'] );
 
 	// Backdated first publish from classic flows can present as an edit unless edit_date is set.
-	if ( 0 === $new && isset( $_POST['edit_date'] ) && '1' === $_POST['edit_date'] && ! isset( $_POST['save'] ) ) {
+	if (
+		0 === $new
+		&& isset( $_POST['edit_date'], $_POST['_wpnonce'] )
+		&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'update-post_' . $post_ID )
+		&& '1' === $_POST['edit_date']
+		&& ! isset( $_POST['save'] )
+	) {
 		return 'publish';
 	}
 

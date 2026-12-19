@@ -44,7 +44,7 @@ class Tests_WP_To_Twitter_Update_Classification extends WP_UnitTestCase {
 	 */
 	public function tearDown(): void {
 		remove_action( 'wpt_post_to_service', array( $this, 'capture_send_attempt' ), 10 );
-		unset( $_POST['edit_date'], $_POST['save'] );
+		unset( $_POST['edit_date'], $_POST['save'], $_POST['_wpnonce'] );
 
 		parent::tearDown();
 	}
@@ -122,10 +122,22 @@ class Tests_WP_To_Twitter_Update_Classification extends WP_UnitTestCase {
 			)
 		);
 
-		$post_info          = wpt_post_info( $post_id );
-		$_POST['edit_date'] = '1';
+		$post_info                  = wpt_post_info( $post_id );
+		$post_info['_postDate']     = '2020-01-01 00:00:00';
+		$post_info['_postModified'] = '2020-01-02 00:00:00';
+		$_POST['edit_date']         = '1';
+		$_POST['_wpnonce']          = wp_create_nonce( 'update-post_' . $post_id );
 
 		$this->assertSame( 'publish', wpt_classify_post_update( $post_id, 'instant', $post_info, null, null ) );
+
+		$_POST['save'] = 'Save';
+		$this->assertSame( 'edit', wpt_classify_post_update( $post_id, 'instant', $post_info, null, null ) );
+		unset( $_POST['save'], $_POST['_wpnonce'] );
+
+		$this->assertSame( 'edit', wpt_classify_post_update( $post_id, 'instant', $post_info, null, null ) );
+
+		$_POST['_wpnonce'] = wp_create_nonce( 'update-post_' . ( $post_id + 1 ) );
+		$this->assertSame( 'edit', wpt_classify_post_update( $post_id, 'instant', $post_info, null, null ) );
 	}
 
 	/**
