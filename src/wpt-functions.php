@@ -426,6 +426,9 @@ function wpt_handle_errors() {
 	if ( empty( $_POST ) ) {
 		return;
 	}
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You are not authorized to manage XPoster settings.', 'wp-to-twitter' ), '', array( 'response' => 403 ) );
+	}
 
 	if ( isset( $_POST['_wpnonce'] ) && wp_verify_nonce( $_POST['_wpnonce'], 'wp-to-twitter-nonce' ) ) {
 		if ( isset( $_POST['submit-type'] ) && 'clear-error' === $_POST['submit-type'] ) {
@@ -977,6 +980,9 @@ function wpt_get_support_form() {
 	$plugins_string
 	";
 		if ( isset( $_POST['wpt_support'] ) ) {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( esc_html__( 'You are not authorized to send a support request.', 'wp-to-twitter' ), '', array( 'response' => 403 ) );
+			}
 			$nonce = ( isset( $_REQUEST['_wpnonce'] ) ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : false;
 			if ( ! wp_verify_nonce( $nonce, 'wp-to-twitter-nonce' ) ) {
 				wp_die( 'XPoster: Security check failed' );

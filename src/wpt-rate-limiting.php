@@ -157,6 +157,10 @@ function wpt_term_rate_limits() {
  * @param int $term_id Term ID.
  */
 function wpt_save_term_rate_limit( $term_id ) {
+	$taxonomy = isset( $_POST['taxonomy'] ) ? sanitize_key( wp_unslash( $_POST['taxonomy'] ) ) : '';
+	if ( $taxonomy && ( ! taxonomy_exists( $taxonomy ) || ! current_user_can( get_taxonomy( $taxonomy )->cap->manage_terms ) ) ) {
+		wp_die( esc_html__( 'You are not authorized to manage this term.', 'wp-to-twitter' ), '', array( 'response' => 403 ) );
+	}
 	if ( isset( $_POST['_wpt_wpnonce'] ) && wp_verify_nonce( $_POST['_wpt_wpnonce'], 'wp-to-twitter-rate' ) ) {
 		$limits     = get_option( 'wpt_rate_limit' );
 		$option_set = isset( $_POST['wpt_rate_limit'] ) ? sanitize_text_field( wp_unslash( $_POST['wpt_rate_limit'] ) ) : wpt_default_rate_limit( $term_id );

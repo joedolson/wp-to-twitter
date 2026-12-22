@@ -1683,7 +1683,9 @@ function wpt_dismiss_connection() {
 		$dismiss = isset( $_GET['dismiss'] ) && 'connection' === $_GET['dismiss'] ? true : false;
 
 		if ( $verify && $dismiss ) {
-			update_option( 'wpt_ignore_connection', 'true' );
+			if ( current_user_can( 'manage_options' ) || current_user_can( 'wpt_twitter_oauth' ) ) {
+				update_option( 'wpt_ignore_connection', 'true' );
+			}
 		}
 	}
 }

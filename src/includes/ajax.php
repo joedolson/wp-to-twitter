@@ -21,6 +21,16 @@ function wpt_ajax_tweet() {
 	if ( ! $action ) {
 		return;
 	}
+	$post_ID = isset( $_REQUEST['tweet_post_id'] ) ? absint( $_REQUEST['tweet_post_id'] ) : 0;
+	if (
+		! in_array( $action, array( 'preview', 'tweet', 'schedule' ), true )
+		|| ! $post_ID
+		|| ! current_user_can( 'wpt_can_tweet' )
+		|| ( ! current_user_can( 'wpt_tweet_now' ) && ! current_user_can( 'manage_options' ) )
+		|| ! current_user_can( 'edit_post', $post_ID )
+	) {
+		wp_die( esc_html__( 'You are not authorized to perform this action', 'wp-to-twitter' ), '', array( 'response' => 403 ) );
+	}
 	$authors      = ( isset( $_REQUEST['tweet_auth'] ) && null !== $_REQUEST['tweet_auth'] ) ? map_deep( wp_unslash( $_REQUEST['tweet_auth'] ), 'sanitize_text_field' ) : false;
 	$upload       = ( isset( $_REQUEST['tweet_upload'] ) && null !== $_REQUEST['tweet_upload'] ) ? (int) $_REQUEST['tweet_upload'] : '1';
 	$current_user = wp_get_current_user();
@@ -37,9 +47,13 @@ function wpt_ajax_tweet() {
 	}
 	$authors = ( is_array( $authors ) && ! empty( $authors ) ) ? $authors : array( $auth );
 
+	foreach ( $authors as $author ) {
+		if ( 'main' !== $author && false !== $author && absint( $author ) !== $current_user->ID && ! current_user_can( 'edit_others_posts' ) ) {
+			wp_die( esc_html__( 'You are not authorized to send from this account', 'wp-to-twitter' ), '', array( 'response' => 403 ) );
+		}
+	}
 	if ( current_user_can( 'wpt_can_tweet' ) ) {
 		$options  = get_option( 'wpt_post_types' );
-		$post_ID  = isset( $_REQUEST['tweet_post_id'] ) ? intval( $_REQUEST['tweet_post_id'] ) : false;
 		$image_id = ( isset( $_REQUEST['image_id'] ) && null !== $_REQUEST['image_id'] ) ? (int) $_REQUEST['image_id'] : false;
 		$omitted  = ( isset( $_REQUEST['omit'] ) ) ? map_deep( wp_unslash( $_REQUEST['omit'] ), 'sanitize_text_field' ) : array();
 		$services = wpt_check_connections( false, true );

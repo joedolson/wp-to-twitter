@@ -32,6 +32,7 @@ class Tests_WP_To_Twitter_Ajax_Scheduling extends WP_UnitTestCase {
 		$previous_user = get_current_user_id();
 		$user          = self::factory()->user->create_and_get( array( 'role' => 'administrator' ) );
 		$user->add_cap( 'wpt_can_tweet' );
+		$user->add_cap( 'wpt_tweet_now' );
 		wp_set_current_user( $user->ID );
 		$post_id  = self::factory()->post->create( array( 'post_status' => 'publish' ) );
 		$request  = $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification.Recommended

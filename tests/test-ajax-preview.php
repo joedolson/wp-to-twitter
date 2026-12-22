@@ -23,6 +23,7 @@ class Tests_WP_To_Twitter_Ajax_Preview extends WP_Ajax_UnitTestCase {
 		parent::setUp();
 		$user = self::factory()->user->create_and_get( array( 'role' => 'administrator' ) );
 		$user->add_cap( 'wpt_can_tweet' );
+		$user->add_cap( 'wpt_tweet_now' );
 		wp_set_current_user( $user->ID );
 		update_option(
 			'wpt_post_types',
@@ -72,6 +73,23 @@ class Tests_WP_To_Twitter_Ajax_Preview extends WP_Ajax_UnitTestCase {
 
 		$this->expectException( 'WPAjaxDieStopException' );
 		$this->expectExceptionMessage( 'preview has expired or the update has changed' );
+		$this->_handleAjax( 'wpt_post_update' );
+	}
+
+	/**
+	 * Users with only the general send capability cannot use manual send actions.
+	 */
+	public function test_preview_requires_manual_send_capability() {
+		$user = wp_get_current_user();
+		$user->remove_cap( 'wpt_can_tweet' );
+		$user->remove_cap( 'wpt_tweet_now' );
+		$_POST = array(
+			'security'      => wp_create_nonce( 'wpt-tweet-nonce' ),
+			'tweet_action'  => 'preview',
+			'tweet_post_id' => $this->post_id,
+		);
+
+		$this->expectException( 'WPAjaxDieStopException' );
 		$this->_handleAjax( 'wpt_post_update' );
 	}
 

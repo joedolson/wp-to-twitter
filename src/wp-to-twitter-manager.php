@@ -20,6 +20,9 @@ function wpt_updated_settings() {
 	if ( empty( $_POST ) ) {
 		return;
 	}
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You are not authorized to manage XPoster settings.', 'wp-to-twitter' ), '', array( 'response' => 403 ) );
+	}
 
 	if ( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( $_REQUEST['_wpnonce'], 'wp-to-twitter-nonce' ) ) {
 
