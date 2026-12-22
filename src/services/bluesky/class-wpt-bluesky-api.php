@@ -210,7 +210,7 @@ class Wpt_Bluesky_Api {
 	 *
 	 * @param array $status Array posted to Bluesky. [status,visibility,language,media_ids="[]"].
 	 *
-	 * @return array Bluesky response.
+	 * @return mixed Bluesky response or error.
 	 */
 	public function post_status( $status ) {
 		$facets = array();
@@ -235,7 +235,7 @@ class Wpt_Bluesky_Api {
 	/**
 	 * Get a Bluesky token.
 	 *
-	 * @return array Bluesky response.
+	 * @return mixed Bluesky response or error.
 	 */
 	public function verify() {
 		$args     = array(
@@ -254,9 +254,30 @@ class Wpt_Bluesky_Api {
 	 * @param string $endpoint REST API path.
 	 * @param array  $data Data being posted.
 	 *
-	 * @return array Bluesky response or error.
+	 * @return mixed Bluesky response or error.
 	 */
 	public function call_api( $endpoint, $data ) {
+		$token = '';
+		if ( ! isset( $data['verification'] ) ) {
+			$verification = $this->verify();
+			if ( ! is_array( $verification ) || ! isset( $verification['accessJwt'] ) || ! is_string( $verification['accessJwt'] ) || '' === trim( $verification['accessJwt'] ) ) {
+				// Transport errors are returned as JSON strings by call_api().
+				$details = is_string( $verification ) ? json_decode( $verification, true ) : $verification;
+				$error   = array(
+					'error' => 'Bluesky authentication failed.',
+				);
+				if ( is_array( $details ) ) {
+					if ( isset( $details['message'] ) && is_string( $details['message'] ) ) {
+						$error['message'] = $details['message'];
+					} elseif ( isset( $details['error'] ) && is_string( $details['error'] ) ) {
+						$error['message'] = $details['error'];
+					}
+				}
+				return $error;
+			}
+			$token = $verification['accessJwt'];
+		}
+
 		// Verification gets the bearer token, and does not require it.
 		if ( isset( $data['verification'] ) ) {
 			$headers = array(
@@ -269,13 +290,13 @@ class Wpt_Bluesky_Api {
 				// Media uploads are passed with a content-type of the object uploaded.
 				$headers = array(
 					'Content-Type'  => $data['content-type'],
-					'Authorization' => 'Bearer ' . $this->verify()['accessJwt'],
+					'Authorization' => 'Bearer ' . $token,
 				);
 				unset( $data['content-type'] );
 				$data = $data['data'];
 		} else {
 			$headers = array(
-				'Authorization'  => 'Bearer ' . $this->verify()['accessJwt'],
+				'Authorization'  => 'Bearer ' . $token,
 				'Content-Type'   => 'application/json',
 				'Accept'         => 'application/json',
 				'Accept-Charset' => 'utf-8',

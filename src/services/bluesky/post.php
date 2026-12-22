@@ -76,6 +76,10 @@ function wpt_upload_bluesky_media( $connection, $auth, $attachment, $status, $po
 				'content-type' => $mimetype,
 			);
 			$blob    = $connection->call_api( 'https://bsky.social/xrpc/com.atproto.repo.uploadBlob', $request );
+			if ( ! is_array( $blob ) || ! isset( $blob['blob'] ) ) {
+				wpt_mail( 'Media Upload Failed (Bluesky)', "$auth, $attachment" . PHP_EOL . wpt_format_error( $blob ), $post_ID );
+				return array();
+			}
 			if ( 'upload' === $request_type ) {
 				$request = array(
 					'$type'  => 'app.bsky.embed.images',
