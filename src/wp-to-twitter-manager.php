@@ -47,36 +47,40 @@ function wpt_updated_settings() {
 		if ( isset( $_POST['oauth_settings'] ) ) {
 			if ( 'success' === $oauth_message ) {
 				$admin_url = admin_url( 'admin.php?page=wp-tweets-pro?tab=basic' );
-
-				print( '
-					<div id="message" class="updated fade">
-						<p>' . esc_html__( 'XPoster is now connected with X.com.', 'wp-to-twitter' ) . " <a href='" . esc_url( $admin_url ) . "'>" . esc_html__( 'Configure your status update templates', 'wp-to-twitter' ) . '</a></p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'XPoster is now connected with X.com.', 'wp-to-twitter' ),
+					array(
+						'type' => 'notice',
+					)
+				);
 			} elseif ( 'failed' === $oauth_message ) {
-				print( '
-					<div id="message" class="error fade">
-						<p>' . esc_html__( 'XPoster failed to connect with X.com.', 'wp-to-twitter' ) . ' <strong>' . esc_html__( 'Error:', 'wp-to-twitter' ) . '</strong> ' . esc_html( get_option( 'wpt_error' ) ) . '</p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'XPoster failed to connect with X.com.', 'wp-to-twitter' ),
+					array(
+						'type' => 'error',
+					)
+				);
 			} elseif ( 'cleared' === $oauth_message ) {
-				print( '
-					<div id="message" class="updated fade">
-						<p>' . esc_html__( 'OAuth Authentication Data Cleared.', 'wp-to-twitter' ) . '</p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'OAuth Authentication Data Cleared.', 'wp-to-twitter' ),
+					array(
+						'type' => 'notice',
+					)
+				);
 			} elseif ( 'nosync' === $oauth_message ) {
-				print( '
-					<div id="message" class="error fade">
-						<p>' . esc_html__( 'OAuth Authentication Failed. Your server time is not in sync with the X.com servers. Talk to your hosting service to see what can be done.', 'wp-to-twitter' ) . '</p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'OAuth Authentication Failed. Your server time is not in sync with the X.com servers. Talk to your hosting service to see what can be done.', 'wp-to-twitter' ),
+					array(
+						'type' => 'error',
+					)
+				);
 			} elseif ( 'noconnection' === $oauth_message ) {
-				print( '
-					<div id="message" class="error fade">
-						<p>' . esc_html__( 'OAuth Authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ) . '</p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'OAuth Authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ),
+					array(
+						'type' => 'error',
+					)
+				);
 			}
 		}
 
@@ -84,30 +88,33 @@ function wpt_updated_settings() {
 		if ( isset( $_POST['mastodon_settings'] ) ) {
 			if ( 'success' === $mastodon_message ) {
 				$admin_url = admin_url( 'admin.php?page=wp-tweets-pro?tab=basic' );
-
-				print( '
-					<div id="message" class="updated fade">
-						<p>' . esc_html__( 'XPoster is now connected to your Mastodon instance.', 'wp-to-twitter' ) . " <a href='" . esc_url( $admin_url ) . "'>" . esc_html__( 'Configure your status update templates', 'wp-to-twitter' ) . '</a></p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'XPoster is now connected to your Mastodon instance.', 'wp-to-twitter' ),
+					array(
+						'type' => 'notice',
+					)
+				);
 			} elseif ( 'failed' === $mastodon_message ) {
-				print( '
-					<div id="message" class="error fade">
-						<p>' . esc_html__( 'XPoster failed to connect with your Mastodon instance.', 'wp-to-twitter' ) . ' <strong>' . esc_html__( 'Error:', 'wp-to-twitter' ) . '</strong> ' . esc_html( get_option( 'wpt_error' ) ) . '</p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'XPoster failed to connect with your Mastodon instance.', 'wp-to-twitter' ),
+					array(
+						'type' => 'error',
+					)
+				);
 			} elseif ( 'cleared' === $mastodon_message ) {
-				print( '
-					<div id="message" class="updated fade">
-						<p>' . esc_html__( 'Mastodon authentication data cleared.', 'wp-to-twitter' ) . '</p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'Mastodon authentication data cleared.', 'wp-to-twitter' ),
+					array(
+						'type' => 'notice',
+					)
+				);
 			} elseif ( 'noconnection' === $mastodon_message ) {
-				print( '
-					<div id="message" class="error fade">
-						<p>' . esc_html__( 'Mastodon authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ) . '</p>
-					</div>
-				' );
+				wp_admin_notice(
+					__( 'Mastodon authentication Failed. XPoster was unable to complete a connection with those credentials.', 'wp-to-twitter' ),
+					array(
+						'type' => 'error',
+					)
+				);
 			}
 		}
 
