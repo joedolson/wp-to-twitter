@@ -18,6 +18,24 @@ This is the development environment for XPoster.
 
 Expected status update behavior is documented in [TEST_MATRIX.md](TEST_MATRIX.md).
 
+## Site account credentials in PHP
+
+Site account credentials may be defined in `wp-config.php` before WordPress loads:
+
+```php
+define( 'WPT_BLUESKY_USERNAME', 'example.bsky.social' );
+define( 'WPT_BLUESKY_TOKEN', 'app-password' );
+define( 'WPT_MASTODON_INSTANCE', 'https://mastodon.example' );
+define( 'WPT_MASTODON_TOKEN', 'access-token' );
+define( 'WPT_X_CONSUMER_KEY', 'consumer-key' );
+define( 'WPT_X_CONSUMER_SECRET', 'consumer-secret' );
+define( 'WPT_X_ACCESS_TOKEN', 'access-token' );
+define( 'WPT_X_ACCESS_TOKEN_SECRET', 'access-token-secret' );
+define( 'WPT_X_BEARER_TOKEN', 'bearer-token' );
+```
+
+Each defined constant takes precedence over its corresponding saved field, even if it is empty; fields without constants remain editable. Constants apply only to the site account, not individual user accounts. Connect each service in XPoster after configuring its credentials. Disconnecting stops posting but does not remove PHP constants; connecting again uses their current values. Changing X credentials requires reconnecting.
+
 ## Contact
 
 Support questions should be sent via the Support form that appears on the Help screen within the plug-in.

@@ -13,6 +13,87 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Get the PHP constant associated with a site credential.
+ *
+ * @param string $key Credential option name.
+ * @return string Constant name, or an empty string.
+ */
+function wpt_credential_constant( $key ) {
+	$constants = array(
+		'wpt_bluesky_username'  => 'WPT_BLUESKY_USERNAME',
+		'wpt_bluesky_token'     => 'WPT_BLUESKY_TOKEN',
+		'wpt_mastodon_instance' => 'WPT_MASTODON_INSTANCE',
+		'wpt_mastodon_token'    => 'WPT_MASTODON_TOKEN',
+		'app_consumer_key'      => 'WPT_X_CONSUMER_KEY',
+		'app_consumer_secret'   => 'WPT_X_CONSUMER_SECRET',
+		'oauth_token'           => 'WPT_X_ACCESS_TOKEN',
+		'oauth_token_secret'    => 'WPT_X_ACCESS_TOKEN_SECRET',
+		'bearer_token'          => 'WPT_X_BEARER_TOKEN',
+	);
+	return isset( $constants[ $key ] ) ? $constants[ $key ] : '';
+}
+
+/**
+ * Whether a credential is supplied by a constant for the site account.
+ *
+ * @param string   $key Credential option name.
+ * @param int|bool $auth User ID or false for the site account.
+ * @return bool
+ */
+function wpt_credential_is_constant( $key, $auth = false ) {
+	$constant = wpt_credential_constant( $key );
+	return ! $auth && '' !== $constant && defined( $constant );
+}
+
+/**
+ * Retrieve a credential without copying constants into the database.
+ *
+ * @param string   $key Credential option name.
+ * @param int|bool $auth User ID or false for the site account.
+ * @return string
+ */
+function wpt_get_credential( $key, $auth = false ) {
+	if ( wpt_credential_is_constant( $key, $auth ) ) {
+		$value = constant( wpt_credential_constant( $key ) );
+		if ( ! is_string( $value ) ) {
+			return '';
+		}
+		if ( 'wpt_bluesky_username' === $key ) {
+			return wpt_normalize_bluesky_identifier( $value );
+		}
+		if ( 'wpt_mastodon_instance' === $key ) {
+			return wpt_normalize_mastodon_instance( $value );
+		}
+		return trim( $value );
+	}
+	return $auth ? get_user_meta( $auth, $key, true ) : get_option( $key, '' );
+}
+
+/**
+ * Whether any site credentials for a service are supplied by constants.
+ *
+ * @param string   $service Service identifier.
+ * @param int|bool $auth User ID or false for the site account.
+ * @return bool
+ */
+function wpt_service_uses_constants( $service, $auth = false ) {
+	$keys = array(
+		'bluesky'  => array( 'wpt_bluesky_username', 'wpt_bluesky_token' ),
+		'mastodon' => array( 'wpt_mastodon_instance', 'wpt_mastodon_token' ),
+		'x'        => array( 'app_consumer_key', 'app_consumer_secret', 'oauth_token', 'oauth_token_secret', 'bearer_token' ),
+	);
+	if ( ! isset( $keys[ $service ] ) ) {
+		return false;
+	}
+	foreach ( $keys[ $service ] as $key ) {
+		if ( wpt_credential_is_constant( $key, $auth ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 require __DIR__ . '/classes/class-wpt-normalizer.php';
 
 /**

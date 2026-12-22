@@ -176,8 +176,11 @@ function wpt_mastodon_connection( $auth = false, $verify = false ) {
 		$token    = $verify['token'];
 		$instance = $verify['instance'];
 	} elseif ( ! $auth ) {
-			$token    = get_option( 'wpt_mastodon_token' );
-			$instance = get_option( 'wpt_mastodon_instance' );
+		if ( wpt_service_uses_constants( 'mastodon' ) && ! get_option( 'wpt_mastodon_constants_connected', false ) ) {
+			return false;
+		}
+		$token    = wpt_get_credential( 'wpt_mastodon_token' );
+		$instance = wpt_get_credential( 'wpt_mastodon_instance' );
 	} else {
 		$token    = get_user_meta( $auth, 'wpt_mastodon_token', true );
 		$instance = get_user_meta( $auth, 'wpt_mastodon_instance', true );

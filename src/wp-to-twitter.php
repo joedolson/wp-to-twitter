@@ -1612,7 +1612,7 @@ function wpt_needs_bearer_token() {
 		} else {
 			$auth       = false;
 			$authorized = wtt_oauth_test();
-			$bt         = get_option( 'bearer_token', '' );
+			$bt         = wpt_get_credential( 'bearer_token' );
 		}
 		if ( ! $bt && $authorized ) {
 			if ( $auth && get_option( 'jd_individual_twitter_users' ) ) {

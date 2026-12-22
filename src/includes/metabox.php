@@ -244,7 +244,7 @@ function wpt_show_history( $post_id ) {
 							<?php
 						}
 						if ( wpt_mastodon_connection() ) {
-							$mastodon = get_option( 'wpt_mastodon_instance' );
+							$mastodon = wpt_get_credential( 'wpt_mastodon_instance' );
 							?>
 							<li>
 								<a href='<?php echo esc_url( $mastodon ) . '/statuses/new?text=' . esc_attr( rawurlencode( $previous_tweet ) ); ?>'>
@@ -315,7 +315,7 @@ function wpt_show_history( $post_id ) {
 							<?php
 						}
 						if ( wpt_mastodon_connection() ) {
-							$mastodon = get_option( 'wpt_mastodon_instance' );
+							$mastodon = wpt_get_credential( 'wpt_mastodon_instance' );
 							?>
 							<li>
 								<a href='<?php echo esc_url( $mastodon ) . '/statuses/new?text=' . esc_attr( rawurlencode( $ft ) ); ?>'>

@@ -292,10 +292,10 @@ if ( ! class_exists( 'Wpt_TwitterOAuth' ) ) {
 			}
 			$auth = $args['auth'];
 			if ( ! $auth ) {
-				$ack = get_option( 'app_consumer_key' );
-				$acs = get_option( 'app_consumer_secret' );
-				$ot  = get_option( 'oauth_token' );
-				$ots = get_option( 'oauth_token_secret' );
+				$ack = wpt_get_credential( 'app_consumer_key' );
+				$acs = wpt_get_credential( 'app_consumer_secret' );
+				$ot  = wpt_get_credential( 'oauth_token' );
+				$ots = wpt_get_credential( 'oauth_token_secret' );
 			} else {
 				$ack = get_user_meta( $auth, 'app_consumer_key', true );
 				$acs = get_user_meta( $auth, 'app_consumer_secret', true );

@@ -75,16 +75,20 @@ function wpt_get_user_verification( $auth ) {
  *
  * @param mixed int/boolean $auth Current author.
  * @param mixed string      $api API version.
+ * @param bool              $verify Whether this is a credential verification.
  *
  * @return mixed $client or false
  */
-function wpt_oauth_connection( $auth = false, $api = '2' ) {
+function wpt_oauth_connection( $auth = false, $api = '2', $verify = false ) {
+	if ( ! $verify && wpt_service_uses_constants( 'x', $auth ) && ! wtt_oauth_test( $auth, 'verify' ) ) {
+		return false;
+	}
 	if ( ! $auth ) {
-		$ack     = get_option( 'app_consumer_key' );
-		$acs     = get_option( 'app_consumer_secret' );
-		$ot      = get_option( 'oauth_token' );
-		$ots     = get_option( 'oauth_token_secret' );
-		$bt      = get_option( 'bearer_token' );
+		$ack     = wpt_get_credential( 'app_consumer_key' );
+		$acs     = wpt_get_credential( 'app_consumer_secret' );
+		$ot      = wpt_get_credential( 'oauth_token' );
+		$ots     = wpt_get_credential( 'oauth_token_secret' );
+		$bt      = wpt_get_credential( 'bearer_token' );
 		$account = get_option( 'wtt_twitter_username' );
 	} else {
 		$ack     = get_user_meta( $auth, 'app_consumer_key', true );
@@ -127,7 +131,7 @@ function wpt_oauth_connection( $auth = false, $api = '2' ) {
  */
 function wtt_oauth_credentials_to_hash( $auth = false ) {
 	if ( ! $auth ) {
-		$hash = md5( get_option( 'app_consumer_key' ) . get_option( 'app_consumer_secret' ) . get_option( 'oauth_token' ) . get_option( 'oauth_token_secret' ) );
+		$hash = md5( wpt_get_credential( 'app_consumer_key' ) . wpt_get_credential( 'app_consumer_secret' ) . wpt_get_credential( 'oauth_token' ) . wpt_get_credential( 'oauth_token_secret' ) );
 	} else {
 		$hash = md5( get_user_meta( $auth, 'app_consumer_key', true ) . get_user_meta( $auth, 'app_consumer_secret', true ) . get_user_meta( $auth, 'oauth_token', true ) . get_user_meta( $auth, 'oauth_token_secret', true ) );
 	}
@@ -149,7 +153,7 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 					wp_die( 'Oops, please try again.' );
 				}
 				// Save bearer token. New field, existing users won't have it.
-				if ( ! empty( $post['wtt_bearer_token'] ) ) {
+				if ( ! empty( $post['wtt_bearer_token'] ) && ! wpt_credential_is_constant( 'bearer_token', $auth ) ) {
 					$bt = sanitize_text_field( trim( $post['wtt_bearer_token'] ) );
 					if ( ! $auth ) {
 						if ( stripos( $bt, '***' ) === false ) {
@@ -172,23 +176,23 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 					$ots_stored = get_option( 'oauth_token_secret', '' );
 					$bt_stored  = get_option( 'bearer_token', '' );
 
-					if ( '' !== $ack_input && stripos( $ack_input, '***' ) === false ) {
+					if ( ! wpt_credential_is_constant( 'app_consumer_key' ) && '' !== $ack_input && stripos( $ack_input, '***' ) === false ) {
 						update_option( 'app_consumer_key', $ack_input );
 						$ack_stored = $ack_input;
 					}
-					if ( '' !== $acs_input && stripos( $acs_input, '***' ) === false ) {
+					if ( ! wpt_credential_is_constant( 'app_consumer_secret' ) && '' !== $acs_input && stripos( $acs_input, '***' ) === false ) {
 						update_option( 'app_consumer_secret', $acs_input );
 						$acs_stored = $acs_input;
 					}
-					if ( '' !== $ot_input && stripos( $ot_input, '***' ) === false ) {
+					if ( ! wpt_credential_is_constant( 'oauth_token' ) && '' !== $ot_input && stripos( $ot_input, '***' ) === false ) {
 						update_option( 'oauth_token', $ot_input );
 						$ot_stored = $ot_input;
 					}
-					if ( '' !== $ots_input && stripos( $ots_input, '***' ) === false ) {
+					if ( ! wpt_credential_is_constant( 'oauth_token_secret' ) && '' !== $ots_input && stripos( $ots_input, '***' ) === false ) {
 						update_option( 'oauth_token_secret', $ots_input );
 						$ots_stored = $ots_input;
 					}
-					if ( '' !== $bt_input && stripos( $bt_input, '***' ) === false ) {
+					if ( ! wpt_credential_is_constant( 'bearer_token' ) && '' !== $bt_input && stripos( $bt_input, '***' ) === false ) {
 						update_option( 'bearer_token', $bt_input );
 						$bt_stored = $bt_input;
 					}
@@ -221,6 +225,13 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 					}
 				}
 
+				if ( ! $auth ) {
+					$ack_stored = wpt_get_credential( 'app_consumer_key' );
+					$acs_stored = wpt_get_credential( 'app_consumer_secret' );
+					$ot_stored  = wpt_get_credential( 'oauth_token' );
+					$ots_stored = wpt_get_credential( 'oauth_token_secret' );
+					$bt_stored  = wpt_get_credential( 'bearer_token' );
+				}
 				if ( ! empty( $ack_stored )
 					&& ! empty( $acs_stored )
 					&& ! empty( $ot_stored )
@@ -228,7 +239,7 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 					&& ! empty( $bt_stored )
 				) {
 					$message    = 'failed';
-					$connection = wpt_oauth_connection( $auth, '1.1' );
+					$connection = wpt_oauth_connection( $auth, '1.1', true );
 					if ( $connection ) {
 						$data = $connection->get( 'https://api.x.com/1.1/account/verify_credentials.json' );
 						if ( '200' !== (string) $connection->http_code ) {
@@ -273,7 +284,7 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 							$error_code = sprintf( __( 'X.com response: http_code %s', 'wp-to-twitter' ), "$error_information[http_code] - $error_information[status]" );
 							update_option( 'wpt_curl_error', $error_code );
 						}
-						if ( '1' === get_option( 'wp_debug_oauth' ) ) {
+						if ( '1' === get_option( 'wp_debug_oauth' ) && ! wpt_service_uses_constants( 'x', $auth ) ) {
 							echo '<h2>Summary Connection Response</h2><pre>';
 							wpt_format_error( $error_information );
 							echo '</pre><h2>Account Verification Data</h2><pre>';
@@ -314,6 +325,7 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 					wp_die( 'Oops, please try again.' );
 				}
 				if ( ! $auth ) {
+					delete_option( 'wtt_oauth_hash' );
 					update_option( 'app_consumer_key', '' );
 					update_option( 'app_consumer_secret', '' );
 					update_option( 'oauth_token', '' );
@@ -321,6 +333,7 @@ function wpt_update_oauth_settings( $auth = false, $post = false ) {
 					update_option( 'bearer_token', '' );
 					update_option( 'wtt_twitter_username', '' );
 				} else {
+					delete_user_meta( $auth, 'wtt_oauth_hash' );
 					delete_user_meta( $auth, 'app_consumer_key' );
 					delete_user_meta( $auth, 'app_consumer_secret' );
 					delete_user_meta( $auth, 'oauth_token' );
@@ -364,7 +377,8 @@ function wtt_connect_oauth( $auth = false ) {
 		)
 	);
 
-	$class = ( $auth ) ? 'wpt-profile' : 'wpt-settings';
+	$class     = ( $auth ) ? 'wpt-profile' : 'wpt-settings';
+	$constants = wpt_service_uses_constants( 'x', $auth );
 
 	if ( ! wtt_oauth_test( $auth, 'verify' ) ) {
 		$ack = ( ! $auth ) ? get_option( 'app_consumer_key' ) : get_user_meta( $auth, 'app_consumer_key', true );
@@ -378,7 +392,11 @@ function wtt_connect_oauth( $auth = false ) {
 		<div class="inside <?php echo esc_attr( $class ); ?>">
 		<?php
 		echo ( ! $auth ) ? '<form action="" method="post" class="wpt-connection-form">' : '';
+		if ( $constants ) {
+			echo '<p>' . esc_html__( 'Not connected. Credentials configured in PHP constants are used when connecting.', 'wp-to-twitter' ) . '</p>';
+		}
 		?>
+			<?php if ( ! wpt_credential_is_constant( 'app_consumer_key', $auth ) || ! wpt_credential_is_constant( 'app_consumer_secret', $auth ) || ! wpt_credential_is_constant( 'oauth_token', $auth ) || ! wpt_credential_is_constant( 'oauth_token_secret', $auth ) || ! wpt_credential_is_constant( 'bearer_token', $auth ) ) : ?>
 			<ol class="wpt-oauth-settings">
 				<li><?php echo wp_kses_post( __( 'Apply for a <a href="https://developer.twitter.com/en/apply-for-access">Developer Account with X.com</a>', 'wp-to-twitter' ) ); ?><ul>
 					<li><a href="https://developer.twitter.com/en/developer-terms/policy"><?php esc_html_e( 'Review the Terms of Service for use of the X.com API', 'wp-to-twitter' ); ?></a></li>
@@ -392,14 +410,18 @@ function wtt_connect_oauth( $auth = false ) {
 				</li>
 				<li><?php esc_html_e( 'Copy your Consumer Key and Consumer Key secret.', 'wp-to-twitter' ); ?>
 				<div class="tokens auth-fields">
+				<?php if ( ! wpt_credential_is_constant( 'app_consumer_key', $auth ) ) : ?>
 				<p>
 					<label for="wtt_app_consumer_key"><?php esc_html_e( 'Consumer Key', 'wp-to-twitter' ); ?></label>
 					<input type="text" size="45" name="wtt_app_consumer_key" id="wtt_app_consumer_key" value="<?php echo esc_attr( wpt_mask_attr( $ack ) ); ?>" />
 				</p>
+				<?php endif; ?>
+				<?php if ( ! wpt_credential_is_constant( 'app_consumer_secret', $auth ) ) : ?>
 				<p>
 					<label for="wtt_app_consumer_secret"><?php esc_html_e( 'Consumer Key Secret', 'wp-to-twitter' ); ?></label>
 					<input type="text" size="45" name="wtt_app_consumer_secret" id="wtt_app_consumer_secret" value="<?php echo esc_attr( wpt_mask_attr( $acs ) ); ?>" />
 				</p>
+				<?php endif; ?>
 				</div>
 				</li>
 				<li><?php esc_html_e( 'Click "App Settings" to configure your app', 'wp-to-twitter' ); ?></li>
@@ -418,24 +440,31 @@ function wtt_connect_oauth( $auth = false ) {
 				<li><?php esc_html_e( 'Generate your Access Token and Secret from the "Authentication Tokens" section.', 'wp-to-twitter' ); ?></li>
 				<li><?php esc_html_e( 'Add your Access Token, Secret, and Bearer Token:', 'wp-to-twitter' ); ?> (<?php echo wp_kses_post( __( 'If the Access Level for your Access Token is not "<em>Read and write</em>", return to step 7, change your permissions, and generate new Tokens.', 'wp-to-twitter' ) ); ?>)
 				<div class="tokens auth-fields">
+				<?php if ( ! wpt_credential_is_constant( 'oauth_token', $auth ) ) : ?>
 				<p>
 					<label for="wtt_oauth_token"><?php esc_html_e( 'Access Token', 'wp-to-twitter' ); ?></label>
 					<input type="text" size="45" name="wtt_oauth_token" id="wtt_oauth_token" value="<?php echo esc_attr( wpt_mask_attr( $ot ) ); ?>" />
 				</p>
+				<?php endif; ?>
+				<?php if ( ! wpt_credential_is_constant( 'oauth_token_secret', $auth ) ) : ?>
 				<p>
 					<label for="wtt_oauth_token_secret"><?php esc_html_e( 'Access Token Secret', 'wp-to-twitter' ); ?></label>
 					<input type="text" size="45" name="wtt_oauth_token_secret" id="wtt_oauth_token_secret" value="<?php echo esc_attr( wpt_mask_attr( $ots ) ); ?>" />
 				</p>
+				<?php endif; ?>
+				<?php if ( ! wpt_credential_is_constant( 'bearer_token', $auth ) ) : ?>
 				<p>
 					<label for="wtt_bearer_token"><?php esc_html_e( 'Bearer Token', 'wp-to-twitter' ); ?></label>
 					<input type="text" size="45" name="wtt_bearer_token" id="wtt_bearer_token" value="<?php echo esc_attr( wpt_mask_attr( $bt ) ); ?>" />
 				</p>
+				<?php endif; ?>
 				</div>
 				</li>
 				<li>
 					<p><?php esc_html_e( 'Create a Project and add your App to the project.', 'wp-to-twitter' ); ?></p>
 				</li>
 			</ol>
+			<?php endif; ?>
 			<?php
 			if ( ! $auth ) {
 				?>
@@ -445,6 +474,7 @@ function wtt_connect_oauth( $auth = false ) {
 			}
 			?>
 			<input type="hidden" name="oauth_settings" value="wtt_oauth_test" class="hidden" />
+			<?php echo ( ! $auth ) ? '</form>' : ''; ?>
 		</div>
 		<?php
 	} elseif ( wtt_oauth_test( $auth ) ) {
@@ -452,7 +482,7 @@ function wtt_connect_oauth( $auth = false ) {
 		$acs   = ( ! $auth ) ? get_option( 'app_consumer_secret' ) : get_user_meta( $auth, 'app_consumer_secret', true );
 		$ot    = ( ! $auth ) ? get_option( 'oauth_token' ) : get_user_meta( $auth, 'oauth_token', true );
 		$ots   = ( ! $auth ) ? get_option( 'oauth_token_secret' ) : get_user_meta( $auth, 'oauth_token_secret', true );
-		$bt    = ( ! $auth ) ? get_option( 'bearer_token' ) : get_user_meta( $auth, 'bearer_token', true );
+		$bt    = wpt_get_credential( 'bearer_token', $auth );
 		$uname = ( ! $auth ) ? get_option( 'wtt_twitter_username' ) : get_user_meta( $auth, 'wtt_twitter_username', true );
 		$site  = get_bloginfo( 'name' );
 		?>
@@ -460,7 +490,10 @@ function wtt_connect_oauth( $auth = false ) {
 		<h3><?php esc_html_e( 'X Connection', 'wp-to-twitter' ); ?></h3>
 		<div class="inside <?php echo esc_attr( $class ); ?>">
 		<?php
-		if ( ! $bt ) {
+		if ( ! $bt && wpt_credential_is_constant( 'bearer_token', $auth ) ) {
+			echo '<p>' . esc_html__( 'The X Bearer Token PHP constant is empty. Set it before posting.', 'wp-to-twitter' ) . '</p>';
+		}
+		if ( ! $bt && ! wpt_credential_is_constant( 'bearer_token', $auth ) ) {
 			?>
 			<p><?php esc_html_e( 'The X.com version 2 API requires an additional API setting in your connection settings.', 'wp-to-twitter' ); ?></p>
 			<ol>
@@ -475,7 +508,7 @@ function wtt_connect_oauth( $auth = false ) {
 			<?php
 		}
 		echo ( ! $auth ) ? '<form action="" method="post" class="wpt-connection-form">' : '';
-		if ( ! $bt ) {
+		if ( ! $bt && ! wpt_credential_is_constant( 'bearer_token', $auth ) ) {
 			?>
 			<p>
 				<label for="wtt_bearer_token"><?php esc_html_e( 'Bearer Token', 'wp-to-twitter' ); ?></label>
@@ -485,6 +518,9 @@ function wtt_connect_oauth( $auth = false ) {
 		}
 		?>
 			<div id="wtt_authentication_display">
+				<?php if ( $constants ) : ?>
+				<p><?php esc_html_e( 'Connected using credentials configured in PHP constants.', 'wp-to-twitter' ); ?></p>
+				<?php else : ?>
 				<ul>
 					<li><strong class="auth_label"><?php esc_html_e( 'Username ', 'wp-to-twitter' ); ?></strong> <code class="auth_code"><a href="http://twitter.com/<?php echo esc_attr( $uname ); ?>"><?php echo esc_attr( $uname ); ?></a></code></li>
 					<li><strong class="auth_label"><?php esc_html_e( 'API Key ', 'wp-to-twitter' ); ?></strong> <code class="auth_code"><?php echo esc_attr( wpt_mask_attr( $ack ) ); ?></code></li>
@@ -499,6 +535,7 @@ function wtt_connect_oauth( $auth = false ) {
 					}
 					?>
 				</ul>
+				<?php endif; ?>
 			<div>
 			<?php
 			if ( ! $auth ) {

@@ -299,6 +299,16 @@ Check out my <a href="https://github.com/joedolson/plugin-extensions/tree/master
 
 == Frequently Asked Questions ==
 
+= Can I configure site credentials in wp-config.php? =
+
+Yes. Define the following constants before WordPress loads:
+
+* Bluesky: `WPT_BLUESKY_USERNAME`, `WPT_BLUESKY_TOKEN` (app password).
+* Mastodon: `WPT_MASTODON_INSTANCE` (server URL), `WPT_MASTODON_TOKEN`.
+* X: `WPT_X_CONSUMER_KEY`, `WPT_X_CONSUMER_SECRET`, `WPT_X_ACCESS_TOKEN`, `WPT_X_ACCESS_TOKEN_SECRET`, `WPT_X_BEARER_TOKEN`.
+
+Defined constants take precedence over saved credentials, including when empty. Other fields remain editable. These constants apply to the site account, not individual user accounts. Connect in XPoster after configuring them; disconnecting stops posting without removing the constants. Changing X credentials requires reconnecting.
+
 = Why are you still calling things Tweets? =
 
 As of version 5.0.0, I'm not. But if you see something still referencing a Tweet, let me know it!

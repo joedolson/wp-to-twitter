@@ -61,11 +61,11 @@ function wpt_update_mastodon_settings( $auth = false, $post = false ) {
 				$stored_acs = ( ! $auth ) ? get_option( 'wpt_mastodon_instance', '' ) : get_user_meta( $auth, 'wpt_mastodon_instance', true );
 
 				if ( ! $auth ) {
-					if ( '' !== $acs ) {
+					if ( ! wpt_credential_is_constant( 'wpt_mastodon_instance' ) && '' !== $acs ) {
 						update_option( 'wpt_mastodon_instance', $acs );
 						$stored_acs = $acs;
 					}
-					if ( '' !== $ack && ! $is_masked ) {
+					if ( ! wpt_credential_is_constant( 'wpt_mastodon_token' ) && '' !== $ack && ! $is_masked ) {
 						update_option( 'wpt_mastodon_token', $ack );
 						$stored_ack = $ack;
 					}
@@ -80,6 +80,10 @@ function wpt_update_mastodon_settings( $auth = false, $post = false ) {
 					}
 				}
 
+				if ( ! $auth ) {
+					$stored_ack = wpt_get_credential( 'wpt_mastodon_token' );
+					$stored_acs = wpt_get_credential( 'wpt_mastodon_instance' );
+				}
 				if ( '' !== $stored_ack && '' !== $stored_acs ) {
 					$message  = 'failed';
 					$validate = array(
@@ -95,8 +99,11 @@ function wpt_update_mastodon_settings( $auth = false, $post = false ) {
 							update_user_meta( $auth, 'wpt_mastodon_username', $username );
 						}
 						$message = 'success';
+						if ( wpt_service_uses_constants( 'mastodon', $auth ) ) {
+							update_option( 'wpt_mastodon_constants_connected', true );
+						}
 						delete_option( 'wpt_curl_error' );
-						if ( '1' === get_option( 'wp_debug_oauth' ) ) {
+						if ( '1' === get_option( 'wp_debug_oauth' ) && ! wpt_service_uses_constants( 'mastodon', $auth ) ) {
 							echo '<br /><strong>Account Verification Data:</strong><br />';
 							wpt_format_error( $verify );
 							echo '</pre>';
@@ -130,6 +137,7 @@ function wpt_update_mastodon_settings( $auth = false, $post = false ) {
 					wp_die( 'Oops, please try again.' );
 				}
 				if ( ! $auth ) {
+					delete_option( 'wpt_mastodon_constants_connected' );
 					update_option( 'wpt_mastodon_token', '' );
 					update_option( 'wpt_mastodon_instance', '' );
 					update_option( 'wpt_mastodon_username', '' );
@@ -161,8 +169,9 @@ function wtt_connect_mastodon( $auth = false ) {
 		wpt_update_authenticated_users();
 	}
 
-	$class   = ( $auth ) ? 'wpt-profile' : 'wpt-settings';
-	$connect = wpt_mastodon_connection( $auth );
+	$class     = ( $auth ) ? 'wpt-profile' : 'wpt-settings';
+	$connect   = wpt_mastodon_connection( $auth );
+	$constants = wpt_service_uses_constants( 'mastodon', $auth );
 	if ( ! $connect ) {
 		$ack = ( ! $auth ) ? get_option( 'wpt_mastodon_token' ) : get_user_meta( $auth, 'wpt_mastodon_token', true );
 		$acs = ( ! $auth ) ? get_option( 'wpt_mastodon_instance' ) : get_user_meta( $auth, 'wpt_mastodon_instance', true );
@@ -171,7 +180,11 @@ function wtt_connect_mastodon( $auth = false ) {
 		<div class="inside <?php esc_attr( $class ); ?>">
 		<?php
 		echo ( ! $auth ) ? '<form action="" method="post" class="wpt-connection-form">' : '';
+		if ( $constants ) {
+			echo '<p>' . esc_html__( 'Not connected. Credentials configured in PHP constants are used when connecting.', 'wp-to-twitter' ) . '</p>';
+		}
 		?>
+			<?php if ( ! wpt_credential_is_constant( 'wpt_mastodon_token', $auth ) || ! wpt_credential_is_constant( 'wpt_mastodon_instance', $auth ) ) : ?>
 			<ol class="wpt-oauth-settings">
 				<li><?php echo esc_html_e( 'Navigate to Preferences > Settings > Development in your Mastodon account.', 'wp-to-twitter' ); ?></li>
 				<li><?php echo esc_html_e( 'Click on "New application".', 'wp-to-twitter' ); ?></li>
@@ -183,16 +196,21 @@ function wtt_connect_mastodon( $auth = false ) {
 				<li><?php echo esc_html_e( 'Copy your Access Token', 'wp-to-twitter' ); ?></li>
 				<li><?php echo esc_html_e( 'Add your Mastodon server URL', 'wp-to-twitter' ); ?></li>
 				<div class="tokens auth-fields">
+				<?php if ( ! wpt_credential_is_constant( 'wpt_mastodon_token', $auth ) ) : ?>
 				<p>
 					<label for="wpt_mastodon_token"><?php echo esc_html_e( 'Access Token', 'wp-to-twitter' ); ?></label>
 					<input type="text" size="45" name="wpt_mastodon_token" id="wpt_mastodon_token" value="<?php echo esc_attr( wpt_mask_attr( $ack ) ); ?>" />
 				</p>
+				<?php endif; ?>
+				<?php if ( ! wpt_credential_is_constant( 'wpt_mastodon_instance', $auth ) ) : ?>
 				<p>
 					<label for="wpt_mastodon_instance"><?php echo esc_html_e( 'Instance URL', 'wp-to-twitter' ); ?></label>
 					<input type="text" size="45" name="wpt_mastodon_instance" id="wpt_mastodon_instance" placeholder="https://toot.io" value="<?php echo esc_attr( $acs ); ?>" />
 				</p>
+				<?php endif; ?>
 				</div>
 			</ol>
+			<?php endif; ?>
 			<?php
 			echo ( ! $auth ) ? '<p class="submit"><input type="submit" name="submit" class="button-primary" value="' . esc_attr__( 'Connect to Mastodon', 'wp-to-twitter' ) . '" /></p>' : '';
 			?>
@@ -217,11 +235,15 @@ function wtt_connect_mastodon( $auth = false ) {
 		echo ( ! $auth ) ? '<form action="" method="post" class="wpt-connection-form">' : '';
 		?>
 			<div id="wtt_authentication_display">
+				<?php if ( $constants ) : ?>
+				<p><?php esc_html_e( 'Connected using credentials configured in PHP constants.', 'wp-to-twitter' ); ?></p>
+				<?php else : ?>
 				<ul>
 					<li><strong class="auth_label"><?php echo esc_html_e( 'Username ', 'wp-to-twitter' ); ?></strong> <code class="auth_code"><a href="<?php echo esc_url( $acs ); ?>/@<?php echo esc_attr( $uname ); ?>"><?php echo esc_attr( $uname ); ?></a></code></li>
 					<li><strong class="auth_label"><?php echo esc_html_e( 'Access Token ', 'wp-to-twitter' ); ?></strong> <code class="auth_code"><?php echo esc_attr( wpt_mask_attr( $ack ) ); ?></code></li>
 					<li><strong class="auth_label"><?php echo esc_html_e( 'Mastodon Instance', 'wp-to-twitter' ); ?></strong> <code class="auth_code"><?php echo esc_attr( $acs ); ?></code></li>
 				</ul>
+				<?php endif; ?>
 				<div>
 			<?php
 			if ( ! $auth ) {

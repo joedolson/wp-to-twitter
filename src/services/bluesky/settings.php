@@ -61,14 +61,17 @@ function wpt_update_bluesky_settings( $auth = false, $post = false ) {
 				}
 
 				$ack         = isset( $post['wpt_bluesky_token'] ) ? sanitize_text_field( trim( $post['wpt_bluesky_token'] ) ) : '';
-				$user        = isset( $post['wpt_bluesky_username'] ) ? wpt_normalize_bluesky_identifier( $post['wpt_bluesky_username'] ) : '';
+				$user_input  = isset( $post['wpt_bluesky_username'] ) ? $post['wpt_bluesky_username'] : '';
+				$user        = false !== strpos( $user_input, '*' ) ? ( $auth ? get_user_meta( $auth, 'wpt_bluesky_username', true ) : get_option( 'wpt_bluesky_username', '' ) ) : wpt_normalize_bluesky_identifier( $user_input );
 				$is_masked   = ( false !== stripos( $ack, '***' ) );
 				$stored_pass = ( ! $auth ) ? get_option( 'wpt_bluesky_token', '' ) : get_user_meta( $auth, 'wpt_bluesky_token', true );
 
 				if ( ! $auth ) {
 					// Always allow username updates, even if token is masked.
-					update_option( 'wpt_bluesky_username', $user );
-					if ( '' !== $ack && ! $is_masked ) {
+					if ( ! wpt_credential_is_constant( 'wpt_bluesky_username' ) ) {
+						update_option( 'wpt_bluesky_username', $user );
+					}
+					if ( ! wpt_credential_is_constant( 'wpt_bluesky_token' ) && '' !== $ack && ! $is_masked ) {
 						update_option( 'wpt_bluesky_token', $ack );
 						$stored_pass = $ack;
 					}
@@ -80,6 +83,10 @@ function wpt_update_bluesky_settings( $auth = false, $post = false ) {
 					}
 				}
 
+				if ( ! $auth ) {
+					$user        = wpt_get_credential( 'wpt_bluesky_username' );
+					$stored_pass = wpt_get_credential( 'wpt_bluesky_token' );
+				}
 				if ( '' !== $stored_pass && '' !== $user ) {
 					$message  = 'failed';
 					$validate = array(
@@ -87,13 +94,16 @@ function wpt_update_bluesky_settings( $auth = false, $post = false ) {
 						'identifier' => $user,
 					);
 					$verify   = wpt_bluesky_connection( $auth, $validate );
-					if ( '1' === get_option( 'wp_debug_oauth' ) ) {
+					if ( '1' === get_option( 'wp_debug_oauth' ) && ! wpt_service_uses_constants( 'bluesky', $auth ) ) {
 						echo '<br /><strong>Account Verification Data:</strong><br /><pre>';
 						wpt_format_error( $verify );
 						echo '</pre>';
 					}
 					if ( isset( $verify['active'] ) && $verify['active'] ) {
 						$message = 'success';
+						if ( wpt_service_uses_constants( 'bluesky', $auth ) ) {
+							update_option( 'wpt_bluesky_constants_connected', true );
+						}
 						delete_option( 'wpt_curl_error' );
 
 					} else {
@@ -125,6 +135,7 @@ function wpt_update_bluesky_settings( $auth = false, $post = false ) {
 					wp_die( 'Oops, please try again.' );
 				}
 				if ( ! $auth ) {
+					delete_option( 'wpt_bluesky_constants_connected' );
 					update_option( 'wpt_bluesky_token', '' );
 					update_option( 'wpt_bluesky_username', '' );
 				} else {
@@ -154,8 +165,9 @@ function wtt_connect_bluesky( $auth = false ) {
 		wpt_update_authenticated_users();
 	}
 
-	$class   = ( $auth ) ? 'wpt-profile' : 'wpt-settings';
-	$connect = wpt_bluesky_connection( $auth );
+	$class     = ( $auth ) ? 'wpt-profile' : 'wpt-settings';
+	$connect   = wpt_bluesky_connection( $auth );
+	$constants = wpt_service_uses_constants( 'bluesky', $auth );
 	if ( ! $connect ) {
 		$ack  = ( ! $auth ) ? get_option( 'wpt_bluesky_token' ) : get_user_meta( $auth, 'wpt_bluesky_token', true );
 		$user = ( ! $auth ) ? get_option( 'wpt_bluesky_username' ) : get_user_meta( $auth, 'wpt_bluesky_username', true );
@@ -164,7 +176,11 @@ function wtt_connect_bluesky( $auth = false ) {
 		<div class="inside <?php esc_attr( $class ); ?>">
 		<?php
 		echo ( ! $auth ) ? '<form action="" method="post" class="wpt-connection-form">' : '';
+		if ( $constants ) {
+			echo '<p>' . esc_html__( 'Not connected. Credentials configured in PHP constants are used when connecting.', 'wp-to-twitter' ) . '</p>';
+		}
 		?>
+			<?php if ( ! wpt_credential_is_constant( 'wpt_bluesky_username', $auth ) || ! wpt_credential_is_constant( 'wpt_bluesky_token', $auth ) ) : ?>
 			<ol class="wpt-oauth-settings">
 				<li><?php echo esc_html_e( 'Navigate to Settings > Privacy and Security > App passwords in your Bluesky account.', 'wp-to-twitter' ); ?></li>
 				<li><?php echo esc_html_e( 'Click on "Add App Password".', 'wp-to-twitter' ); ?></li>
@@ -172,16 +188,21 @@ function wtt_connect_bluesky( $auth = false ) {
 				<li><?php echo esc_html_e( 'Copy your App Password.', 'wp-to-twitter' ); ?></li>
 				<li><?php echo esc_html_e( 'Add your App Password and Bluesky Handle to setings', 'wp-to-twitter' ); ?>
 				<div class="tokens auth-fields">
+				<?php if ( ! wpt_credential_is_constant( 'wpt_bluesky_username', $auth ) ) : ?>
 				<p>
 					<label for="wpt_bluesky_username"><?php echo esc_html_e( 'Bluesky Handle', 'wp-to-twitter' ); ?></label>
 					<input placeholder="joedolson.bsky.social" type="text" size="45" name="wpt_bluesky_username" id="wpt_bluesky_username" value="<?php echo esc_attr( wpt_mask_attr( $user ) ); ?>" />
 				</p>
+				<?php endif; ?>
+				<?php if ( ! wpt_credential_is_constant( 'wpt_bluesky_token', $auth ) ) : ?>
 				<p>
 					<label for="wpt_bluesky_token"><?php echo esc_html_e( 'App Password', 'wp-to-twitter' ); ?></label>
 					<input type="text" size="45" name="wpt_bluesky_token" id="wpt_bluesky_token" value="<?php echo esc_attr( wpt_mask_attr( $ack ) ); ?>" />
 				</p>
+				<?php endif; ?>
 				</div></li>
 			</ol>
+			<?php endif; ?>
 			<?php
 			echo ( ! $auth ) ? '<p class="submit"><input type="submit" name="submit" class="button-primary" value="' . esc_attr__( 'Connect to Bluesky', 'wp-to-twitter' ) . '" /></p>' : '';
 			?>
@@ -205,10 +226,14 @@ function wtt_connect_bluesky( $auth = false ) {
 		echo ( ! $auth ) ? '<form action="" method="post" class="wpt-connection-form">' : '';
 		?>
 			<div id="wtt_authentication_display">
+			<?php if ( $constants ) : ?>
+				<p><?php esc_html_e( 'Connected using credentials configured in PHP constants.', 'wp-to-twitter' ); ?></p>
+			<?php else : ?>
 			<ul>
 					<li><strong class="auth_label"><?php echo esc_html_e( 'Username ', 'wp-to-twitter' ); ?></strong> <code class="auth_code"><a href="https://bsky.app/profile/<?php echo esc_attr( $uname ); ?>"><?php echo esc_attr( $uname ); ?></a></code></li>
 					<li><strong class="auth_label"><?php echo esc_html_e( 'Access Token ', 'wp-to-twitter' ); ?></strong> <code class="auth_code"><?php echo esc_attr( wpt_mask_attr( $ack ) ); ?></code></li>
 				</ul>
+			<?php endif; ?>
 				<div>
 				<?php
 				if ( ! $auth ) {

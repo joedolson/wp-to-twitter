@@ -71,6 +71,8 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	delete_option( 'wpt_x_length' );
 	delete_option( 'wpt_mastodon_length' );
 	delete_option( 'wpt_bluesky_length' );
+	delete_option( 'wpt_bluesky_constants_connected' );
+	delete_option( 'wpt_mastodon_constants_connected' );
 	delete_option( 'wpt_permit_feed_styles' );
 
 	delete_option( 'jd_individual_twitter_users' );

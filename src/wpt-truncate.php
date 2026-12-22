@@ -469,6 +469,9 @@ function wpt_create_values( $post, $post_ID, $ref, $service ) {
 			break;
 	}
 	$account = ( $account_field ) ? get_option( $account_field, '' ) : '';
+	if ( 'bluesky' === $service ) {
+		$account = wpt_get_credential( 'wpt_bluesky_username' );
+	}
 	// The setting.
 	$user_meta = ( $user_setting ) ? get_user_meta( $auth, $user_setting, true ) : '';
 	// If connected to service.
@@ -486,7 +489,7 @@ function wpt_create_values( $post, $post_ID, $ref, $service ) {
 	$author       = str_ireplace( '@@', '@', $author );
 
 	if ( function_exists( 'wpt_pro_exists' ) && true === wpt_pro_exists() ) {
-		$reference = ( $ref ) ? $uaccount : '@' . get_option( $account_field );
+		$reference = ( $ref ) ? $uaccount : '@' . ( 'bluesky' === $service ? wpt_get_credential( 'wpt_bluesky_username' ) : get_option( $account_field ) );
 	} else {
 		$reference = '';
 	}
