@@ -896,7 +896,10 @@ function wpt_post_update( $post_ID, $type = 'instant', $post = null, $updated = 
 
 		return $post_ID;
 	}
-
+	$post_data = array();
+	if ( isset( $_POST['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'update-post_' . $post_ID ) ) {
+		$post_data = $_POST;
+	}
 	try {
 		$post_this = get_post_meta( $post_ID, '_wpt_post_this', true );
 		$newpost   = false;
@@ -941,11 +944,11 @@ function wpt_post_update( $post_ID, $type = 'instant', $post = null, $updated = 
 			 * @hook wpt_filter_post_data
 			 *
 			 * @param bool $filter True if this post should not have a status update sent.
-			 * @param array $post POST global.
+			 * @param array $post POST global, not sanitized, nonce checked.
 			 *
 			 * @return bool
 			 */
-			$filter = apply_filters( 'wpt_filter_post_data', false, $_POST );
+			$filter = apply_filters( 'wpt_filter_post_data', false, $post_data );
 			if ( $filter ) {
 				return false;
 			}
@@ -962,8 +965,8 @@ function wpt_post_update( $post_ID, $type = 'instant', $post = null, $updated = 
 				}
 				// create status update and ID whether current action is edit or new.
 				$ct = get_post_meta( $post_ID, '_jd_twitter', true );
-				if ( isset( $_POST['_jd_twitter'] ) && ! empty( $_POST['_jd_twitter'] ) ) {
-					$ct = sanitize_textarea_field( wp_unslash( $_POST['_jd_twitter'] ) );
+				if ( isset( $post_data['_jd_twitter'] ) && ! empty( $post_data['_jd_twitter'] ) ) {
+					$ct = sanitize_textarea_field( wp_unslash( $post_data['_jd_twitter'] ) );
 				}
 				$custom_tweet = ( '' !== $ct ) ? wp_unslash( trim( $ct ) ) : '';
 				if ( 'edit' === $post_action ) {
@@ -975,12 +978,12 @@ function wpt_post_update( $post_ID, $type = 'instant', $post = null, $updated = 
 						 * @hook wpt_tweet_this_edit
 						 *
 						 * @param string $post_this 'yes' or 'no'.
-						 * @param array  $_POST POST global.
+						 * @param array  $post_data POST global, not sanitized, nonce checked.
 						 * @param int    $post_ID Post ID.
 						 *
 						 * @return string 'yes' to continue with posting.
 						 */
-						$post_this = apply_filters( 'wpt_tweet_this_edit', $post_this, $_POST, $post_ID );
+						$post_this = apply_filters( 'wpt_tweet_this_edit', $post_this, $post_data, $post_ID );
 						if ( 'yes' !== $post_this ) {
 							return false;
 						}
@@ -1488,6 +1491,7 @@ function wpt_auto_tweet_allowed( $post_id ) {
  * @param object  $post_before The post prior to this update, or null for new posts.
  */
 function wpt_do_post_update( $post_ID, $post = null, $updated = null, $post_before = null ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing
 	if ( ( empty( $_POST ) && ! wpt_auto_tweet_allowed( $post_ID ) ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_ID ) || isset( $_POST['_inline_edit'] ) || ( defined( 'DOING_AJAX' ) && DOING_AJAX && ! wpt_auto_tweet_allowed( $post_ID ) ) || ! wpt_in_post_type( $post_ID ) ) {
 		return $post_ID;
 	}

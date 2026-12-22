@@ -342,8 +342,14 @@ function wpt_show_last_update() {
  * Handle Update & URL shortener errors.
  */
 function wpt_handle_errors() {
-	if ( isset( $_POST['submit-type'] ) && 'clear-error' === $_POST['submit-type'] ) {
-		delete_option( 'wp_url_failure' );
+	if ( empty( $_POST ) ) {
+		return;
+	}
+
+	if ( isset( $_POST['_wpnonce'] ) && wp_verify_nonce( $_POST['_wpnonce'], 'wp-to-twitter-nonce' ) ) {
+		if ( isset( $_POST['submit-type'] ) && 'clear-error' === $_POST['submit-type'] ) {
+			delete_option( 'wp_url_failure' );
+		}
 	}
 	if ( '1' === get_option( 'wp_url_failure' ) ) {
 		$admin_url = admin_url( 'admin.php?page=wp-tweets-pro' );
@@ -352,7 +358,7 @@ function wpt_handle_errors() {
 			<p><?php esc_html_e( 'The query to the URL shortener API failed, and your URL was not shrunk. The full post URL was attached to your status update. Check with your URL shortening provider to see if there are any known issues.', 'wp-to-twitter' ); ?></p>
 			<form method="post" action="<?php esc_url( $admin_url ); ?>">
 				<div>
-					<input type="hidden" name="submit-type" value="clear-error"/>
+					<input type="hidden" name="submit-type" value="clear-error" />
 					<?php wp_nonce_field( 'wp-to-twitter-nonce', '_wpnonce', true, true ); ?>
 				</div>
 				<p>

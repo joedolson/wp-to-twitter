@@ -34,7 +34,7 @@ class Tests_WP_To_Twitter_Ajax_Scheduling extends WP_UnitTestCase {
 		$user->add_cap( 'wpt_can_tweet' );
 		wp_set_current_user( $user->ID );
 		$post_id  = self::factory()->post->create( array( 'post_status' => 'publish' ) );
-		$request  = $_REQUEST;
+		$request  = $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$_REQUEST = array(
 			'security'       => wp_create_nonce( 'wpt-tweet-nonce' ),
 			'tweet_action'   => 'schedule',
@@ -67,6 +67,9 @@ class Tests_WP_To_Twitter_Ajax_Scheduling extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Generate test cases that changing the scheduled text requires a new preview.
+	 *
+	 * @dataProvider scheduled_template_provider
 	 * @return array Test cases for missing, empty, and custom text.
 	 */
 	public function scheduled_template_provider() {

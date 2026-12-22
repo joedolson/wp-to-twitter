@@ -91,7 +91,7 @@ class Tests_WP_To_Twitter_Ajax_Preview extends WP_Ajax_UnitTestCase {
 		);
 		try {
 			$this->_handleAjax( 'wpt_post_update' );
-		} catch ( WPAjaxDieContinueException $exception ) {
+		} catch ( WPAjaxDieContinueException $exception ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 			// WordPress terminates a successful AJAX response through wp_die().
 		}
 

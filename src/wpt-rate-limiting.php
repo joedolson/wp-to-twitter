@@ -157,12 +157,14 @@ function wpt_term_rate_limits() {
  * @param int $term_id Term ID.
  */
 function wpt_save_term_rate_limit( $term_id ) {
-	$limits     = get_option( 'wpt_rate_limit' );
-	$option_set = isset( $_POST['wpt_rate_limit'] ) ? sanitize_text_field( wp_unslash( $_POST['wpt_rate_limit'] ) ) : wpt_default_rate_limit( $term_id );
-	if ( isset( $_POST['taxonomy'] ) ) {
-		if ( isset( $_POST['wpt_rate_limit'] ) ) {
-			$limits[ $term_id ] = $option_set;
-			update_option( 'wpt_rate_limit', $limits );
+	if ( isset( $_POST['_wpnonce'] ) && wp_verify_nonce( $_POST['_wpnonce'], 'wp-to-twitter-rate' ) ) {
+		$limits     = get_option( 'wpt_rate_limit' );
+		$option_set = isset( $_POST['wpt_rate_limit'] ) ? sanitize_text_field( wp_unslash( $_POST['wpt_rate_limit'] ) ) : wpt_default_rate_limit( $term_id );
+		if ( isset( $_POST['taxonomy'] ) ) {
+			if ( isset( $_POST['wpt_rate_limit'] ) ) {
+				$limits[ $term_id ] = $option_set;
+				update_option( 'wpt_rate_limit', $limits );
+			}
 		}
 	}
 }
@@ -182,6 +184,7 @@ function wpt_edit_term_rate_limit( $term ) {
 			<label for="wpt_rate_limit"><?php esc_html_e( 'Max updates per hour on this term', 'wp-to-twitter' ); ?></label>
 		</th>
 		<td>
+			<?php wp_nonce_field( 'wp-to-twitter-rate', '_wpnonce' ); ?>
 			<input type='number' size='4' value='<?php echo esc_attr( $option_set ); ?>' name='wpt_rate_limit' id='wpt_rate_limit' />
 		</td>
 	</tr>
@@ -194,7 +197,8 @@ function wpt_edit_term_rate_limit( $term ) {
 function wpt_add_term_rate_limit() {
 	$default = wpt_default_rate_limit();
 	?>
-	<div class="form-field">
+	<div class="form-field term-rate-limit-wrap">
+		<?php wp_nonce_field( 'wp-to-twitter-rate', '_wpnonce' ); ?>
 		<label for="wpt_rate_limit"><?php esc_html_e( 'Max updates per hour on this term', 'wp-to-twitter' ); ?></label> <input type='number' value='<?php echo esc_attr( $default ); ?>' id='wpt_rate_limit' name='wpt_rate_limit' />
 	</div>
 	<?php
