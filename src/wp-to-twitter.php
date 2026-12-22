@@ -915,10 +915,22 @@ function wpt_post_update( $post_ID, $type = 'instant', $post = null, $updated = 
 			$send_update  = ( 'yes' === $post_this ) ? true : false;
 			$text_default = 'yes';
 		}
+		/**
+		 * Filter to override the default send status for a post.
+		 *
+		 * @hook wpt_override_block_status
+		 *
+		 * @param bool $send_update Current send status.
+		 * @param int  $post_ID Post ID.
+		 *
+		 * @return bool
+		 */
+		$override = apply_filters( 'wpt_override_block_status', $send_update, $post_ID );
 		wpt_mail( '1: Status Update should send: ' . $post_this, "Default: $text_default; Publication method: $type", $post_ID ); // DEBUG.
-		if ( $send_update ) {
-			$post_info       = wpt_post_info( $post_ID );
-			$debug_post_info = $post_info;
+		if ( $send_update || $override ) {
+			$post_info             = wpt_post_info( $post_ID );
+			$post_info['override'] = $override; // Indicates whether the send status was overridden by the filter.
+			$debug_post_info       = $post_info;
 			unset( $debug_post_info['post_content'] );
 			unset( $debug_post_info['postContent'] );
 			wpt_mail( '2: XPoster Post Info (post content omitted)', wpt_format_error( $debug_post_info ), $post_ID ); // DEBUG.
