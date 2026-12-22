@@ -6,6 +6,18 @@
 	<config name="minimum_wp_version" value="6.5"/>
 	<rule ref="WordPress-Core" />
 	<rule ref="WordPress-Docs" />
+	<rule ref="WordPress-Extra" />
+	<rule ref="WordPress.WP.Capabilities">
+		<properties>
+			<property name="custom_capabilities" type="array">
+				<element value="wpt_can_tweet"/>
+				<element value="wpt_tweet_now"/>
+				<element value="wpt_twitter_custom"/>
+				<element value="wpt_twitter_switch"/>
+				<element value="wpt_twitter_oauth"/>
+			</property>
+		</properties>
+	</rule>
 	<rule ref="WordPress.WP.I18n" />
 	<config name="text_domain" value="wp-to-twitter" />
 
