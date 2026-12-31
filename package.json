@@ -19,7 +19,7 @@
     "npm": ">=8.0.0"
   },
   "devDependencies": {
-    "@wordpress/env": "^10.36",
+    "@wordpress/env": "^12.1",
     "esbuild": "^0.28.1",
     "eslint": "^7.25.0",
     "eslint-config-prettier": "^8.3.0",
