@@ -15,8 +15,8 @@
     "url": "https://github.com/joedolson/wp-to-twitter/issues"
   },
   "engines": {
-    "node": ">=10.0.0",
-    "npm": ">=6.9.0"
+    "node": ">=24.0.0",
+    "npm": ">=8.0.0"
   },
   "devDependencies": {
     "@wordpress/env": "^10.36",
